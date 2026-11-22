@@ -1,0 +1,1 @@
+{"Authorization": "Bearer {{ bitwarden "crawl4ai.svc.sbbh.cloud" "login" "password" }}"}

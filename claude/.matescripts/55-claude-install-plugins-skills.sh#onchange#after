@@ -56,4 +56,10 @@ if [[ -d "$CLAUDE_CONFIG_DIR" ]]; then
     claude plugin marketplace add langfuse/Claude-Observability-Plugin
   jq -e '.plugins."langfuse-observability@langfuse-observability"' "$CLAUDE_CONFIG_DIR/plugins/installed_plugins.json" &>/dev/null ||
     claude plugin install langfuse-observability@langfuse-observability
+
+  # The home-ops crawl4ai page reader, over the tailnet. headersHelper reads the Bearer token from
+  # crawl4ai-headers.json, so it stays out of .claude.json.
+  claude mcp get crawl4ai &>/dev/null ||
+    claude mcp add-json --scope user crawl4ai \
+      '{"type":"sse","url":"https://crawl4ai.svc.sbbh.cloud/mcp/sse","headersHelper":"cat ~/.claude.personal/crawl4ai-headers.json"}'
 fi
