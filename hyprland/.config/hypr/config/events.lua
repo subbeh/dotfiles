@@ -12,7 +12,7 @@ hl.on("hyprland.start", function()
   -- Hyprland's stdio, so an attach in that script claims the login TTY and is
   -- waiting there when Hyprland exits.
   hl.exec_cmd("kitty --hold sh -c '_hypr_tmux_sessions && _tmuxinator_sessions'", { workspace = "special:term silent" })
-  hl.exec_cmd("firefox-default.desktop", { workspace = "2" })
+  hl.exec_cmd("dex $XDG_DATA_HOME/applications/firefox-default.desktop", { workspace = "2" })
 end)
 
 hl.on("hyprland.shutdown", function()
