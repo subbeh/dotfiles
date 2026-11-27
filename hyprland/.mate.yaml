@@ -29,6 +29,7 @@ packages:
   - noto-fonts
   # misc
   - libnewt
+  - perl-file-mimeinfo
   - qt5-wayland
   - qt6-wayland
   - rofi
