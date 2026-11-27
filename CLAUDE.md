@@ -32,7 +32,7 @@ apply overwrites it.
 - Never run `apply`, and never offer or ask to: the user always runs it. When a
   change needs deploying, say what it deploys and leave it there.
 - Ask first — these mutate the live machine: `clean`, `delete`, `forget`,
-  `packages apply`, `scripts run`, `secrets fetch`.
+  `packages apply`, `scripts run`, `secrets update`.
 - `edit`, `encrypt`, `decrypt`, `rename` touch only the repo; use them freely to
   carry out a requested change.
 - `mate doctor` is the first diagnostic when something behaves oddly.
