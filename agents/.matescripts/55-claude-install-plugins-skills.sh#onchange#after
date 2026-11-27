@@ -38,6 +38,7 @@ for dir in "$HOME"/.claude.*; do
   done
 
   install_skills vercel-labs/skills find-skills
+  install_skills vercel-labs/agent-browser agent-browser
   install_skills anthropics/skills mcp-builder
   install_skills mattpocock/skills \
     code-review codebase-design diagnosing-bugs domain-modeling \

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# description: Initialize agent-browser
+
+agent-browser install

@@ -7,7 +7,7 @@ targets:
 
 packages:
   - claude: brew
-  # - agent-browser: npm
+  - agent-browser: npm
 
 ignore:
   - "*.test.sh"
