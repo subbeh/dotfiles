@@ -46,6 +46,7 @@ variables:
       SEMAPHORE_API_TOKEN: [semaphore.vps.sbbh.cloud, field, gh-runner-api-token]
       SEMAPHORE_BWS_ACCESS_TOKEN: [bitwarden.com, field, home-ops-bws-semaphore-token]
       SEMAPHORE_SSH_PUBLIC_KEY: [semaphore-ssh-key, ssh, public]
+      STS_API_KEY: [sts.svc.sbbh.cloud, field, api-key]
       TAILSCALE_TERRAFORM_OAUTH_CLIENT_ID: [tailscale.com, field, terraform-oauth-client-id]
       TAILSCALE_TERRAFORM_OAUTH_CLIENT_SECRET: [tailscale.com, field, terraform-oauth-client-secret]
       TFC_API_TOKEN: [terraform.io, field, user-token]
