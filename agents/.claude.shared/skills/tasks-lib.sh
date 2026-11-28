@@ -15,10 +15,11 @@ av() { aven "$@" ${ws:+--workspace "$ws"}; }
 # and owner is the latest Orchestrated by note as {name, group} or null. Last
 # by array order: two notes can share a created_at second. On `agent-manager
 # sessions --json`: live($o) lists the running, non-archived sessions named
-# $o.name in group $o.group.
+# $o.name in group $o.group, or in its parent when $o.group is the session's own
+# worker subgroup (<group>/<name>), which orchestrators have written by mistake.
 # shellcheck disable=SC2016,SC2034 # jq source, used by the sourcing scripts
 tasks_jq='
 def latest($p): [.notes[].body | split("\n")[0] | select(startswith($p)) | ltrimstr($p)] | last;
 def owner: (latest("Orchestrated by ") | values | capture("^(?<name>.*?) in (?<group>.*)$")) // null;
-def live($o): [.[] | select(.name == $o.name and .group == $o.group and .running and (.archived | not))];
+def live($o): [.[] | select(.name == $o.name and (.group == $o.group or .group + "/" + .name == $o.group) and .running and (.archived | not))];
 '

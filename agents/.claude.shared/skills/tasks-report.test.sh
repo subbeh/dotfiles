@@ -79,16 +79,22 @@ logged "jira context" "aven context REF-1 --json --full --workspace work"
 logged "jira note" "aven note REF-1 --stdin --workspace work"
 
 decoys | sessions
-check "owner not running" 0 "noted, owner tasks in dotfiles not running" "$tmp/plain" -- REF-1 landing "x"
+check "owner not running" 3 "noted, owner tasks in dotfiles not running" "$tmp/plain" -- REF-1 landing "x"
 logged "owner not running note" "Report: landing - x"
 unlogged "owner not running" "agent-manager send"
 
 { session a tasks dotfiles true false; session b tasks dotfiles true false; } | sessions
-check "ambiguous" 0 "noted, owner ambiguous: 2 sessions named tasks in dotfiles" "$tmp/plain" -- REF-1 "done" "x"
+check "ambiguous" 3 "noted, owner ambiguous: 2 sessions named tasks in dotfiles" "$tmp/plain" -- REF-1 "done" "x"
 unlogged "ambiguous" "agent-manager send"
 
 session own tasks dotfiles true false | sessions
-SEND_FAIL=1 check "send fails" 0 "noted, ping failed: no such session" "$tmp/plain" -- REF-1 "done" "x"
+SEND_FAIL=1 check "send fails" 3 "noted, ping failed: no such session" "$tmp/plain" -- REF-1 "done" "x"
+
+notes "Orchestrated by tasks in dotfiles/tasks"
+{ decoys; session own tasks dotfiles true false; } | sessions
+check "subgroup in note" 0 "noted, pinged tasks in dotfiles/tasks (own)" "$tmp/plain" -- REF-1 "done" "x"
+logged "subgroup in note ping" "agent-manager send own [tasks] REF-1 done: x"
+owned
 
 AVEN_NOTE_FAIL=1 check "note fails" 1 "" "$tmp/plain" -- REF-1 "done" "x"
 unlogged "note fails" "agent-manager"

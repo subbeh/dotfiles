@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Usage: tasks-report.sh <ref> <state> "<one line>"
 # Writes a worker's report note on an orchestrated task, then pings the task's
-# owner for the states that ping. Prints one line. Exit 0: noted (a failed ping
-# only warns). 1: the note failed, no ping. 2: bad usage, unknown state or task
-# not orchestrated; nothing written.
+# owner for the states that ping. Prints one line. Exit 0: noted, and pinged
+# when the state pings. 1: the note failed, no ping. 2: bad usage, unknown state
+# or task not orchestrated; nothing written. 3: noted, but the ping wasn't
+# delivered.
 set -euo pipefail
 
 usage() {
@@ -44,16 +45,19 @@ if ! sessions=$(agent-manager sessions --json) ||
   ! match=$(jq -r --arg n "$name" --arg g "$group" \
     "$tasks_jq"'live({name: $n, group: $g}) | map(.id) | "\(length) \(.[0] // "")"' <<<"$sessions"); then
   echo "noted, ping failed: cannot list agent-manager sessions"
-  exit 0
+  exit 3
 fi
 count=${match%% *} id=${match#* }
 
 if ((count == 0)); then
   echo "noted, owner $name in $group not running"
+  exit 3
 elif ((count > 1)); then
   echo "noted, owner ambiguous: $count sessions named $name in $group"
+  exit 3
 elif err=$(agent-manager send "$id" "[tasks] $ref $state: $line" 2>&1 >/dev/null); then
   echo "noted, pinged $name in $group ($id)"
 else
   echo "noted, ping failed: ${err%%$'\n'*}"
+  exit 3
 fi

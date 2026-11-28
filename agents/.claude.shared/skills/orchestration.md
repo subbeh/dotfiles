@@ -34,7 +34,10 @@ bash <skill-dir>/../tasks-report.sh <ref> <state> "<one line>"
 
 It writes the report note and pings the owner when the state calls for it.
 It prints one line saying what it did; exit 1 means the note failed, so retry
-or tell the user. Exit 2 means the task has no owner, so the session is not a
+or tell the user. Exit 3 means the note is written but the owner wasn't pinged:
+find the owner in `agent-manager sessions --json`, send it the ping
+(`[tasks] <ref> <state>: <line>`) with `agent-manager send`, and say so. Never
+just pass the line on. Exit 2 means the task has no owner, so the session is not a
 worker and reports nothing.
 
 | State | When |
