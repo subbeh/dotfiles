@@ -91,7 +91,7 @@ head -c 200000 /dev/zero | tr '\0' x | jq -Rs '{notes: [{body: .}]}' >"$NOTES/T-
   session s10 t-12-a g "$repo" false false false errored
   session s11 t-13-a g "$repo" true false false working
 } | jq -s . >"$SESSIONS"
-jq -n '[{pattern: "live/vps/hermes", holder: "t-1-a"}, {pattern: "/abs/file", holder: "x"}]' >"$LEASES"
+jq -n '[{pattern: "/live/vps/hermes", holder: "t-1-a"}, {pattern: "/abs/file", holder: "x"}]' >"$LEASES"
 
 fails=0
 fail() {
@@ -105,7 +105,7 @@ lacks() { [[ " $(row "$1") " != *" $2"* ]] || fail "$1 has '$2': $(row "$1")"; }
 
 run
 header=$(head -1 <<<"$out")
-want='scope="project demo" inbox=1 leases="live/vps/hermes by t-1-a" strays=t-6-old(s6)'
+want='scope="project demo" inbox=1 leases="/live/vps/hermes by t-1-a" strays=t-6-old(s6)'
 [[ $header == "$want" ]] || fail "header: $header"
 order=$(tail -n +2 <<<"$out" | cut -d' ' -f1 | tr '\n' ' ')
 # T-3 is an epic child: only its epic's board shows it.

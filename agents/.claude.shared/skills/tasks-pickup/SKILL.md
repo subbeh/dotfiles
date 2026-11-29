@@ -114,7 +114,7 @@ epic in epic scope:
 bash <skill-dir>/../tasks-board.sh [<epic ref>]
 ```
 
-Its first line holds the scope, the `inbox` count, the `live/` leases (see
+Its first line holds the scope, the `inbox` count, the `/live/` leases (see
 **Live Services** in `../orchestration.md`) with their holders, and `strays`:
 archived sessions still running. Every other line is one open task in scope,
 in step 2's order, with its owner, worker session, the worker's status and the
@@ -136,7 +136,7 @@ landing worker's diff finds something, send it to the worker with
 mention it in that row's last-report cell.
 
 Print one table from the board's rows: ref, priority, title, aven status,
-worker session, its model and effort, its state, last report, any `live/` lease
+worker session, its model and effort, its state, last report, any `/live/` lease
 it holds, and `owned by <name>` where that applies. A Nighthawk row shows
 `nighthawk <run id>` as its worker and the run's state as its state. Mention
 it when more than 3 workers are `working` at once. When `strays` isn't `-`,

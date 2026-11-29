@@ -9,7 +9,7 @@
 # (latest Report: note), and nighthawk (run id of the latest "Nighthawk run"
 # note: the task's worker when it has no session), pr (GitHub metadata), jira
 # (mirrored key), parent (epic ref), blocked,
-# epic, os=other, offer=yes (a start candidate) only when they apply. Header: scope, inbox count, live/ leases and
+# epic, os=other, offer=yes (a start candidate) only when they apply. Header: scope, inbox count, /live/ leases and
 # strays (archived sessions of this repo still running).
 set -euo pipefail
 shopt -s inherit_errexit
@@ -59,7 +59,7 @@ def rank($xs): . as $x | $xs | index($x) // length;
 | ($sessions | map(select(.running)) | map({key: "\(.name)\t\(.directory)", value: true}) | from_entries) as $running
 | [ "scope=\($scope | v)",
     "inbox=\($tasks | map(select(.status == "inbox")) | length)",
-    "leases=\($leases | map(select(.pattern | startswith("live/")) | "\(.pattern) by \(.holder)") | join(", ") | v)",
+    "leases=\($leases | map(select(.pattern | startswith("/live/")) | "\(.pattern) by \(.holder)") | join(", ") | v)",
     "strays=\($sessions | map(select(.archived and .running and (.directory == $repo or (.directory | startswith($repo + "-worktrees/")))) | "\(.name)(\(.id))") | join(" ") | v)"
   ] | join(" "),
 ( $tasks
