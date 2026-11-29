@@ -52,12 +52,37 @@ vim.api.nvim_create_autocmd({ "FileType", "BufEnter" }, {
 })
 
 -- animate --
-require("mini.animate").setup({
+local animate = require("mini.animate")
+
+-- Wheel ticks restart the animation mid-flight and stutter, so skip animating for a moment after one.
+local last_wheel = 0
+for _, key in ipairs({ "<ScrollWheelUp>", "<ScrollWheelDown>" }) do
+  vim.keymap.set({ "", "i" }, key, function()
+    last_wheel = vim.uv.now()
+    return key
+  end, { expr = true })
+end
+local function not_wheel()
+  return vim.uv.now() - last_wheel > 100
+end
+
+animate.setup({
   cursor = {
-    timing = require("mini.animate").gen_timing.linear({ duration = 100, unit = "total" }),
+    timing = animate.gen_timing.linear({ duration = 100, unit = "total" }),
+    path = animate.gen_path.line({
+      -- keep mini.animate's default check so one-line moves (j/k) stay unanimated
+      predicate = function(destination)
+        return not_wheel() and (destination[1] < -1 or 1 < destination[1])
+      end,
+    }),
   },
   scroll = {
-    timing = require("mini.animate").gen_timing.linear({ duration = 10, unit = "total" }),
+    timing = animate.gen_timing.linear({ duration = 10, unit = "total" }),
+    subscroll = animate.gen_subscroll.equal({
+      predicate = function(total_scroll)
+        return not_wheel() and total_scroll > 1
+      end,
+    }),
   },
   resize = {
     enable = false,
