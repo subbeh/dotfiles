@@ -2,8 +2,8 @@
 .direnv/
 __pycache__/
 .DS_Store
-.claude/settings.local.json
-.claude/specs
+**/.claude/settings.local.json
+**/.claude/specs
 .agents/
 AGENTS.md
 .specs
