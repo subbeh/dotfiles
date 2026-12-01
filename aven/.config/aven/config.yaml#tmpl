@@ -42,6 +42,8 @@ project:
       paths: ["{{ .Vars.workspaceDir }}/projects/steward", "{{ .Vars.workspaceDir }}/projects/steward-worktrees"]
     - project: "tmux-tpad"
       paths: ["{{ .Vars.workspaceDir }}/projects/tmux-tpad"]
+    - project: "twisties"
+      paths: ["{{ .Vars.workspaceDir }}/projects/twisties"]
 
 agent:
   task_intake:
