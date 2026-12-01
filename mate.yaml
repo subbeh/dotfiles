@@ -54,6 +54,7 @@ sources:
   - starship
   - statemate
   - syncthing
+  - terminal-browser
   - tmux
   - vifm
   - yazi

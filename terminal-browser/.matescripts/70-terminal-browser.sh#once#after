@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# description: Install terminal-browser
+
+set -euo pipefail
+
+curl -fsSL https://terminal-browser.sh/install | bash
+
+# Its setup links the skill into ~/.claude/skills only, ignoring CLAUDE_CONFIG_DIR,
+# so link it into each profile config dir instead (the app path survives updates)
+skill="${XDG_DATA_HOME:-$HOME/.local/share}/terminal-browser/app/skills/default/terminal-browser"
+for dir in "$HOME"/.claude.*; do
+  [[ -d "$dir" ]] || continue
+  mkdir -p "$dir/skills"
+  ln -sfn "$skill" "$dir/skills/terminal-browser"
+done
+if [[ -L "$HOME/.claude/skills/terminal-browser" ]]; then
+  rm "$HOME/.claude/skills/terminal-browser"
+fi
