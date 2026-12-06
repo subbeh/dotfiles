@@ -37,6 +37,7 @@ variables:
       OPNSENSE_API_SECRET: [opnsense.sbbh.cloud, field, admin-api-secret]
       PVE_API_PASSWORD: [pve.sbbh.cloud, login, password]
       PROTONVPN_WIREGUARD_PRIVATE_KEY: [protonvpn.com, field, wg-sg-private-key]
+      PROTONVPN_PF_WIREGUARD_PRIVATE_KEY: [protonvpn.com, field, wg-sg-pf-private-key]
       RESTIC_PASSWORD: [restic, login, password]
       RESTIC_SSH_KEY: [restic-ssh-key-home-ops, ssh, private]
       RESTIC_SSH_USER: [hetzner.com, field, storage-box-home-ops-user]
