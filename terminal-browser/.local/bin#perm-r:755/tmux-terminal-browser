@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# description: Open terminal-browser in a floating pane, outside any tpad popup
+
+set -euo pipefail
+
+session="$1"
+if [[ "$session" == tpad_* ]]; then
+  # Graphics can't get through a popup's nested tmux: close it and open in the session behind it
+  outer="$(tmux show-option -t "$session" -qv @tpad-client)"
+  tmux display-popup -C -c "$outer"
+  session="$(tmux list-clients -f "#{==:#{client_name},$outer}" -F '#{session_name}')"
+fi
+
+# terminal-browser turns extended-keys on server-wide, which garbles newlines pasted
+# into tpad popups, so restore env.conf's off when it exits
+tmux new-pane -t "$session:" -x 90% -y 90% "terminal-browser; tmux set -s extended-keys off"
