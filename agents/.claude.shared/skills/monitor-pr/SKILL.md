@@ -114,8 +114,9 @@ For each bot thread:
 2. Decide: apply the change, or decline because it's wrong, already done, or
    out of scope. Batch every applied change into one commit
    (`fix(review): <summary>`) and push it before replying.
-3. Reply in the thread with what you did (commit SHA) or why you declined, in
-   one or two plain lines: no thanks, greetings or recap. A thread reply needs
+3. Reply in the thread in one or two plain lines that start with the outcome:
+   `fixed in <sha>: <what changed>` or `leaving this as is: <why>`. Friendly
+   words ("good catch", "thanks") are for people. A thread reply needs
    no @-mention, since bots watch their own threads. A top-level reply to a bot
    note @-mentions the bot only when it should answer: a mention like
    `@claude` or `@coderabbitai` starts a new run. Then resolve it:

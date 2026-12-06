@@ -55,6 +55,10 @@ Once its PR is open, a worker reports `review` and goes idle; it never starts
 monitor the PR or fix something, or reports the merge). It leaves a draft as a
 draft.
 
+A reply to a review bot (CodeRabbit and the like) is only the outcome, starting
+with it: `fixed in <sha>: <what changed>` or `leaving this as is: <why>`.
+Friendly words ("good catch", "thanks") are for people.
+
 Once its PR is open, and only when its session name starts with the lowercase
 ref (a user-named session keeps its name), a worker renames itself with
 agent-manager's `rename` to `<ref>-#<n>-<slug>` (`dot-kq4b-session-pr` becomes
