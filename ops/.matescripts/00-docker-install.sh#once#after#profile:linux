@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# description: Add the user to the docker group and enable socket-activated docker
+
+set -euo pipefail
+
+# Group membership is root-equivalent; accepted.
+id -nG "$USER" | grep -qw docker || sudo usermod -aG docker "$USER"
+sudo systemctl enable --now docker.socket
