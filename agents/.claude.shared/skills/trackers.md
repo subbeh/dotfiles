@@ -137,14 +137,16 @@ go through the `clops-atlassian-read` agent and writes through
   `--path` would not.
 - **Find mirrored**: `aven --workspace work list -A --metadata jira=<KEY>`.
   An `unknown-metadata-field` error means no task is mirrored yet.
-- **Import**: ask `clops-atlassian-read` to run
-  `uv run python src/scripts/work_inventory.py -o json --no-transcripts --no-local`
-  from the cloud-ops-tools main checkout, and to return per item with a `jira`
-  object only: key, summary, status, issuetype, and the distinct `repo` values
-  of `pr`, `remote_branch` and `closed_pr`, `implied_status`, plus each key's
-  parent epic (the inventory lacks it, so the agent looks it up). The run takes
-  a few minutes. Report an item whose `implied_status` is Done (its PR merged)
-  instead of importing it, and point the user at `/ca-pr-sync`. The inventory
+- **Import**: from the cloud-ops-tools main checkout, run
+  `uv run python src/scripts/work_inventory.py -o json --no-transcripts --no-local > /tmp/ca_inventory.json`
+  in the background (it takes a few minutes; `clops-atlassian-read` has no
+  shell to run it). Read it only through this filter, which keeps ticket bodies
+  out of context, then delete the file:
+  `jq -r '.items[] | [(.jira.key // .ca_key), .jira.status, .jira.issuetype, .jira.assignee, .implied_status, ([.pr.repo?, .remote_branch.repo?, .closed_pr.repo?] | map(select(.)) | unique | join(",")), .jira.epic_key, .jira.summary] | @tsv' /tmp/ca_inventory.json`.
+  Its columns: key, status, issuetype, assignee, `implied_status`, linked
+  repos, parent epic, summary. An item with no `jira` object isn't the user's:
+  report it `skipped`. Report an item whose `implied_status` is Done (its PR
+  merged) instead of importing it, and point the user at `/ca-pr-sync`. The inventory
   leaves Jira epics out: a new epic is mirrored by **Find mirrored** on its key,
   with `--epic`. For each remaining key with no mirrored task:
   1. Project: the linked repo's name without its `jamf/` owner when exactly one
@@ -159,12 +161,16 @@ go through the `clops-atlassian-read` agent and writes through
   `clops-atlassian-read` for "<KEY> details": a summary of the description and
   comments, plus status and assignee.
 - **Drift**: before acting on a mirrored task, compare its Jira status and
-  assignee with aven, and settle each mismatch with `AskUserQuestion`:
+  assignee with aven, and settle each mismatch with `AskUserQuestion`.
+  `aven list --json` omits metadata; pair each open mirrored task with its key
+  with
+  `for r in $(aven --workspace work list -A --open --has-metadata jira --json | jq -r '.[].ref'); do echo "$r $(aven --workspace work show $r --full --json | jq -r '.. | .jira? // empty' | head -1)"; done`.
   - Jira Done, aven open: recommend `done`.
   - Assigned to someone else: recommend `canceled`.
   - Jira In Progress, aven not `active`: recommend `active`, unless an open
     aven dep blocks the task, in which case report it only.
-  - Jira back in To Do while aven is `active`: report it only.
+  - Jira in the To Do category (Backlog, To Do) while aven is `active`:
+    report it only.
 - **Start**: `aven edit <ref> --status active`. When the task is mirrored and
   Jira isn't In Progress, ask first, then have `clops-atlassian-write` assign
   `<KEY>` to the user (if unassigned) and transition it to In Progress.
