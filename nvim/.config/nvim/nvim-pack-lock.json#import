@@ -41,11 +41,11 @@
       "src": "https://github.com/williamboman/mason.nvim"
     },
     "mini.nvim": {
-      "rev": "41f859362ec0a777e7510cb9e9540c1baa3b171a",
+      "rev": "98b42cdb64ca6ab36ec4f5a623f983a9fd579a96",
       "src": "https://github.com/nvim-mini/mini.nvim"
     },
     "nvim-bqf": {
-      "rev": "c282a62bec6c0621a1ef5132aa3f4c9fc4dcc2c7",
+      "rev": "7e04e5abf4312b767afb876522ab85622beaa0f8",
       "src": "https://github.com/kevinhwang91/nvim-bqf"
     },
     "nvim-lint": {
@@ -65,7 +65,7 @@
       "src": "https://github.com/nvim-tree/nvim-tree.lua"
     },
     "nvim-treesitter": {
-      "rev": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
+      "rev": "5cd21b87616e532f40c0dea11ec35b42e3301d17",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
@@ -103,7 +103,7 @@
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
     "schemastore.nvim": {
-      "rev": "2f2e148685edd0ad9045b652ae0ce6a94bc94a4a",
+      "rev": "49f52cae39778aac063ed42de79e0bf19666efef",
       "src": "https://github.com/b0o/schemastore.nvim"
     },
     "snacks.nvim": {
