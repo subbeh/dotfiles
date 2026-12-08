@@ -44,7 +44,6 @@ variables:
       OPNSENSE_API_KEY: [opnsense.sbbh.cloud, field, admin-api-key]
       OPNSENSE_API_SECRET: [opnsense.sbbh.cloud, field, admin-api-secret]
       PROTONVPN_PF_WIREGUARD_PRIVATE_KEY: [protonvpn.com, field, wg-sg-pf-private-key]
-      PROTONVPN_WIREGUARD_PRIVATE_KEY: [protonvpn.com, field, wg-sg-private-key]
       PROWLARR_API_KEY: [prowlarr.sbbh.cloud, field, api-key]
       PVE_API_PASSWORD: [pve.sbbh.cloud, login, password]
       QBITTORRENT_API_KEY: [qbittorrent.sbbh.cloud, field, api-key]
