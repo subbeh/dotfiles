@@ -52,14 +52,16 @@ yourself.
 
 ## Hand-off protocol
 
-A Nighthawk run is not a worker session:
+Every Nighthawk run is launched by a worker session, never the orchestrator,
+so the PR it opens has an owner to fix its CI and review comments:
 
-- No agent-manager session, and no `tasks-report.sh` pings: nothing reports
-  `started`, `working` or `waiting`.
-- The orchestrator tracks a run by Jira key and run id, kept in a task note
-  beside the `Orchestrated by` note. Poll with `jx nighthawk runs get <id>` or
-  block with `jx nighthawk runs wait <id>` (exit 0 completed, 1 settled
-  otherwise, 10 when `--max` ran out); `jx nighthawk runs cancel <id>` stops it.
-- Results land in Jira and as a draft PR. Review is the PR being open; done is
-  the PR merged, as for a local worker.
-- A fix after that is a new `iterate` run on the same PR, not a takeover.
+- The worker launches the run, adds the note `Nighthawk run <id> on <KEY>`, and
+  reports through `tasks-report.sh` as for local work. Poll with
+  `jx nighthawk runs get <id>` or block with `jx nighthawk runs wait <id>`
+  (exit 0 completed, 1 settled otherwise, 10 when `--max` ran out);
+  `jx nighthawk runs cancel <id>` stops it.
+- Results land in Jira and as a draft PR. The worker records the PR on the
+  task and owns it from there: review is the PR being open, done is the PR
+  merged.
+- A fix after that is the worker's: a new `iterate` run on the same PR, or a
+  local fix on the PR's head branch in its worktree.
