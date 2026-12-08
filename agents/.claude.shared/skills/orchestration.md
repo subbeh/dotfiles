@@ -48,7 +48,7 @@ worker and reports nothing.
 | `blocked` | when the task can't move without someone else |
 | `handover` | after the handoff note, in place of tasks-handover step 5 |
 | `review` | once the PR is open; send it again after each later fix. PR-only |
-| `done` | once the work has landed: per the repo's `CLAUDE.md` when it says how (e.g. on `main`), else merged for a PR (the user says when it has merged; the worker is idle until then), else pushed. When the acceptance criteria need a live change (a Deploy, a config edit on a host), also once it is live and those criteria are checked. A run that needs the user's go-ahead is a `landing` report, asked outright, not a step left in the report. Never while a path the worker touched is uncommitted: report `landing` instead. Send it again after any later commit lands |
+| `done` | once the work has landed: per the repo's `CLAUDE.md` when it says how (e.g. on `main`), else merged for a PR (the user says when it has merged; the worker is idle until then), else pushed. When the acceptance criteria need a live change (a Deploy, a config edit on a host), also once it is live and those criteria are checked. A run that needs the user's go-ahead is a `landing` report, asked outright, not a step left in the report. Never while a path the worker touched is uncommitted: report `landing` instead. Never while the reply still asks the user something, such as whether to delete a backup or temporary files: report `waiting`, then `done` once it is settled. Send it again after anything later changes what it says: a commit landing, a live change, a cleanup |
 
 Once its PR is open, a worker reports `review` and goes idle; it never starts
 `/monitor-pr` on its own. It acts again only when pinged (the user asks it to
