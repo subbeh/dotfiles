@@ -85,15 +85,22 @@ removed, and a socket path under the worktree runs past the 104-character
 limit), and give the user the command that runs it there,
 following the repo's own recipe for running a built binary in isolation (in
 agent-manager: Capturing a TUI frame in `CONTRIBUTING.md`, a throwaway `HOME`
-and a short `TMUX_TMPDIR`, minus the outer tmux the user does not need):
+and a short `TMUX_TMPDIR`, minus the outer tmux the user does not need).
+agent-manager also reads inherited `AGENT_MANAGER_*` and `XDG_*` variables
+before `HOME`, so drop them all and name the sandbox's config directory, or the
+PR's build opens the live `state.db`:
 
 ```sh
 go build -o /tmp/review-pr-<N>/agent-manager .
-mkdir -p /tmp/review-pr-<N>/home /tmp/review-pr-<N>/sock
-env -u TMUX HOME=/tmp/review-pr-<N>/home TMUX_TMPDIR=/tmp/review-pr-<N>/sock /tmp/review-pr-<N>/agent-manager
+mkdir -p /tmp/review-pr-<N>/home /tmp/review-pr-<N>/sock /tmp/review-pr-<N>/config
+env -u TMUX $(env | sed -nE 's/^((AGENT_MANAGER|XDG)_[A-Za-z0-9_]*)=.*/-u \1/p') \
+  HOME=/tmp/review-pr-<N>/home TMUX_TMPDIR=/tmp/review-pr-<N>/sock \
+  AGENT_MANAGER_CONFIG_DIR=/tmp/review-pr-<N>/config /tmp/review-pr-<N>/agent-manager
 ```
 
-A throwaway `HOME` has no CLI logins, so an agent CLI there asks to sign in.
+`CLAUDE_CONFIG_DIR` stays inherited, so Claude sessions there use the user's
+login and live Claude config. A throwaway `HOME` has no other CLI logins, so
+another agent CLI asks to sign in.
 
 ### Test plan
 
