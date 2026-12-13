@@ -116,7 +116,9 @@ any_enabled=false
 
 for service in eth wifi tailscale vpn inet dns; do
   if is_enabled "$service"; then
-    output+="<span color='$COLOR_CONNECTED'>${icons[$service]}</span> "
+    icon_color="$COLOR_CONNECTED"
+    [[ "$service" == "vpn" ]] && icon_color="$COLOR_MISC"
+    output+="<span color='$icon_color'>${icons[$service]}</span> "
 
     # Add IP address to the bar for eth and wifi
     if [[ "$service" == "eth" || "$service" == "wifi" || "$service" == "tailscale" ]]; then
