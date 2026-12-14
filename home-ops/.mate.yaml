@@ -1,5 +1,6 @@
 targets:
   workspace: "{{ .Vars.workspaceDir }}"
+  etc: /etc
 
 include:
   - workspace/home-ops/.bws.yaml
