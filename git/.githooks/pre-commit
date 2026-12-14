@@ -14,15 +14,11 @@ if [[ ! -t 0 ]]; then
   exit 0
 fi
 
-# Run gitleaks protect on staged changes
-# Capture output; gitleaks exits non-zero when secrets are found
-OUTPUT=$(gitleaks protect --staged --redact --log-level warn 2>&1 || true)
-
-# Check if any secrets were found
-if echo "$OUTPUT" | grep -q "has leaked"; then
+# Scan the raw diff: with `gitleaks protect`, stderr from a textconv (age on #enc files)
+# cuts the scan short while it still exits 0.
+# Any non-zero exit warns, so a failed scan is never taken as clean.
+if ! git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner --redact --verbose >&2; then
   echo "⚠️  WARNING: Potential secrets detected in staged changes" >&2
-  echo "" >&2
-  echo "$OUTPUT" >&2
   echo "" >&2
 
   # Prompt for confirmation

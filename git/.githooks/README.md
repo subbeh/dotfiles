@@ -19,7 +19,7 @@ This copies hooks from `git/.githooks/` to `.git/hooks/` in the dotfiles reposit
 Scans staged changes for secrets using [gitleaks](https://github.com/gitleaks/gitleaks).
 
 **Behavior:**
-- Scans only staged changes (`gitleaks protect --staged`)
+- Scans only staged changes (`git diff --cached` piped to `gitleaks stdin`)
 - Warns when potential secrets are detected
 - Prompts for confirmation before proceeding
 - Can be bypassed with `git commit --no-verify` if needed
