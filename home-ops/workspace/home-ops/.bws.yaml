@@ -30,6 +30,8 @@ variables:
       HERMES_LANGFUSE_SECRET_KEY: [langfuse.com, field, hermes-secret-key]
       HERMES_OPENCODE_GO_API_KEY: [opencode.ai, field, hermes-api-key]
       HERMES_OPENGYM_MCP_TOKEN: [opengym.vps.sbbh.cloud, field, hermes-token]
+      HERMES_OPS_OPNSENSE_KEY: [opnsense.sbbh.cloud, field, ops-api-key]
+      HERMES_OPS_OPNSENSE_SECRET: [opnsense.sbbh.cloud, field, ops-api-secret]
       HERMES_OPS_SEMAPHORE_TOKEN: [semaphore.vps.sbbh.cloud, field, hermes-ops-api-token]
       HERMES_TAVILY_API_KEY: [tavily.com, field, hermes-api-key]
       HOMEPAGE_CWA_PASSWORD: [calibre.sbbh.cloud, field, homepage-password]
