@@ -97,8 +97,10 @@ Before presenting a group, check it isn't half-finished. This catches mistakes b
 
 **Scan for secrets directly** - after staging the group's files, run:
 ```bash
-gitleaks protect --staged --no-banner --redact
+git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner --redact
 ```
+Don't use `gitleaks protect --staged`: the `#enc` textconv makes `age` warn on stderr, which cuts
+the scan short while it still reports "no leaks" and exits 0.
 Don't rely on `.git/hooks/pre-commit` for this: that hook checks `[[ ! -t 0 ]]` and exits 0
 whenever stdin isn't a TTY, which is always true when you run `git commit` through a tool
 call - it silently never scans. Run gitleaks yourself, every time, before every commit.
@@ -319,7 +321,7 @@ pkg(git): add gitleaks for secret scanning
 ## Safety Checks
 
 Before committing:
-1. **Never commit secrets** - run `gitleaks protect --staged --no-banner --redact` yourself in Phase 2.5; the `.git/hooks/pre-commit` hook does not run for non-interactive commits (see Phase 2.5)
+1. **Never commit secrets** - run `git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner --redact` yourself in Phase 2.5; the `.git/hooks/pre-commit` hook does not run for non-interactive commits (see Phase 2.5)
 2. **Never commit generated files with real work** - they get separate commits
 3. **Never use broad staging** - always explicit paths
 4. **Verify scope matches** - scope should be the actual source directory name
