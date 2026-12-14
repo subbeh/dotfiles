@@ -1,0 +1,48 @@
+#!/bin/sh
+
+# hermes - the Hermes CLI, attached to the Hermes on the vps.
+# agent-manager starts `hermes --cli`: that chat runs on the vps. Everything else
+# (mcp, config, serve) stays in the local client.
+
+client="${HERMES_CLIENT:-$HOME/.local/share/hermes-client}"
+export HERMES_HOME="${HERMES_CLIENT_HOME:-$HOME/.local/state/hermes-client}"
+# The client wants a provider key before it hands a turn to the gateway, which uses its own.
+export OPENCODE_GO_API_KEY=unused
+
+case " $* " in
+*" --cli "*) ;;
+*) exec "$client/.venv/bin/hermes" "$@" ;;
+esac
+
+# The vps picks the Profile from the URL; -p alone only selects the client's local copy of it.
+profile=
+prev=
+for arg in "$@"; do
+  case $prev in -p | --profile) profile=$arg ;; esac
+  case $arg in --profile=*) profile=${arg#--profile=} ;; esac
+  prev=$arg
+done
+case $profile in *[!a-z0-9_-]*) echo "hermes: bad profile name: $profile" >&2; exit 1 ;; esac
+
+# The dashboard's password never leaves the container; only a token that expires after 12 hours does.
+token=$(ssh -o BatchMode=yes vps docker exec -i hermes python3 - <<'PY'
+import json, os, urllib.request
+
+env = os.environ
+body = {"provider": "basic", "username": env["HERMES_DASHBOARD_BASIC_AUTH_USERNAME"],
+        "password": env["HERMES_DASHBOARD_BASIC_AUTH_PASSWORD"]}
+req = urllib.request.Request("http://127.0.0.1:9119/auth/password-login", json.dumps(body).encode(),
+                             {"Content-Type": "application/json"})
+with urllib.request.urlopen(req, timeout=15) as r:
+    for cookie in r.headers.get_all("Set-Cookie") or []:
+        name, _, rest = cookie.partition("=")
+        if name.endswith("hermes_session_at"):
+            print(rest.split(";", 1)[0])
+PY
+)
+[ -n "$token" ] || { echo "hermes: no token from the vps" >&2; exit 1; }
+export HERMES_TUI_GATEWAY_URL="wss://hermes.vps.sbbh.cloud/api/ws?token=$token${profile:+&profile=$profile}"
+
+# The session gets this directory on the vps, so it must exist in the container too.
+cd /tmp || exit
+exec "$client/.venv/bin/hermes" "$@"
