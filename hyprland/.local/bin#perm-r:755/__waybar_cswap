@@ -2,6 +2,9 @@
 # Waybar module: the active claude-swap (cswap) account; click picks another, right-click rotates.
 set -uo pipefail
 
+# Waybar runs as a systemd user service, which lacks the shell's profile.d env
+export CLAUDE_CONFIG_DIR=${CLAUDE_CONFIG_DIR:-$HOME/.claude.personal}
+
 ICON='󰀄'
 SEQ=${XDG_DATA_HOME:-$HOME/.local/share}/claude-swap/sequence.json
 
