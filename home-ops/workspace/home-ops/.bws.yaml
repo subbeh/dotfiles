@@ -45,6 +45,8 @@ variables:
       MOUSEHOLE_AUTH_PASSWORD: [mousehole.svc.sbbh.cloud, login, password]
       OPNSENSE_API_KEY: [opnsense.sbbh.cloud, field, admin-api-key]
       OPNSENSE_API_SECRET: [opnsense.sbbh.cloud, field, admin-api-secret]
+      OPS_SSH_KEY: [home-ops-ro-ssh-key, ssh, private]
+      OPS_SSH_PUBLIC_KEY: [home-ops-ro-ssh-key, ssh, public]
       PROTONVPN_PF_WIREGUARD_PRIVATE_KEY: [protonvpn.com, field, wg-sg-pf-private-key]
       PROWLARR_API_KEY: [prowlarr.sbbh.cloud, field, api-key]
       PVE_API_PASSWORD: [pve.sbbh.cloud, login, password]
