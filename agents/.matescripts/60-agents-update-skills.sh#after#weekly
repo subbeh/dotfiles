@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# description: Update third-party skills for every agent
+# tags: update
+
+command -v npx &>/dev/null || exit 0
+
+# The copies in ~/.agents/skills are shared and Claude only links them, so one run updates every agent
+npx skills update -g

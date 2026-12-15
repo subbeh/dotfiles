@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# description: Update Claude Code plugins and skills
+# description: Update Claude Code plugins
 # tags: update
 
-command -v npx &>/dev/null || exit 0
+command -v claude &>/dev/null || exit 0
 
-# Both honour CLAUDE_CONFIG_DIR, so run them once per profile config dir
+# The CLI honours CLAUDE_CONFIG_DIR, so run it once per profile config dir
 # (the -d check skips ~/.claude.json and an unmatched glob)
 for dir in "$HOME"/.claude.*; do
   [[ -d "$dir" ]] || continue
@@ -13,6 +13,4 @@ for dir in "$HOME"/.claude.*; do
 
   # No stdin: update every outdated plugin without prompting
   claude-update-plugins </dev/null || true
-
-  npx skills update -g
 done

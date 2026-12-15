@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# description: Install missing third-party skills for every agent
+# Onchange: self
+
+set -euo pipefail
+
+command -v npx &>/dev/null || exit 0
+
+# One copy lands in ~/.agents/skills, which Codex and opencode read (the `codex` agent);
+# `claude-code` links it into $CLAUDE_CONFIG_DIR/skills. Only installs what is missing,
+# so a run with nothing new stays offline; 60-agents-update-skills updates the rest.
+install_skills() {
+  local repo=$1 skill missing=()
+  shift
+  for skill in "$@"; do
+    # A Claude entry that isn't a link is a Claude-only copy from an older install: redo it
+    [[ -d "$HOME/.agents/skills/$skill" ]] &&
+      { [[ -z ${CLAUDE_CONFIG_DIR:-} ]] || [[ -L "$CLAUDE_CONFIG_DIR/skills/$skill" ]]; } ||
+      missing+=("$skill")
+  done
+  ((${#missing[@]})) || return 0
+  npx skills add "$repo" --skill "${missing[@]}" --agent "${agents[@]}" --yes -g
+}
+
+install_all() {
+  install_skills vercel-labs/skills find-skills
+  install_skills vercel-labs/agent-browser agent-browser
+  install_skills anthropics/skills mcp-builder
+  install_skills mattpocock/skills \
+    code-review codebase-design diagnosing-bugs domain-modeling \
+    git-guardrails-claude-code grill-me grill-with-docs grilling \
+    implement implement-spec improve-codebase-architecture loop-me pr \
+    prototype research retro setup-matt-pocock-skills setup-pre-commit tdd \
+    to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard \
+    writing-for-agents
+}
+
+# The CLI honours CLAUDE_CONFIG_DIR, so link once per profile config dir
+# (the -d check skips ~/.claude.json and an unmatched glob)
+agents=(claude-code codex)
+claude_dirs=0
+for dir in "$HOME"/.claude.*; do
+  [[ -d "$dir" ]] || continue
+  export CLAUDE_CONFIG_DIR="$dir"
+  claude_dirs=1
+  install_all
+done
+
+# No Claude here: install for the agents that read ~/.agents/skills alone
+if ((!claude_dirs)); then
+  unset CLAUDE_CONFIG_DIR
+  agents=(codex)
+  install_all
+fi

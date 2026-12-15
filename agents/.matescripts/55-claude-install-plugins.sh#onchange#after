@@ -1,29 +1,18 @@
 #!/usr/bin/env bash
-# description: Install missing Claude Code plugins and skills
+# description: Install missing Claude Code plugins and MCP servers
 # Onchange: self
 
 set -euo pipefail
 
 command -v claude &>/dev/null || exit 0
-command -v npx &>/dev/null || exit 0
 
 # Only installs what is missing, so a run with nothing new stays offline;
-# 60-claude-update-plugins-skills updates what is already installed
+# 60-claude-update-plugins updates what is already installed
 plugins=(skill-creator)
 # Work-only: personal never uses them, and install would re-enable them in its settings
 work_plugins=(plugin-dev mcp-server-dev claude-md-management)
 
-install_skills() {
-  local repo=$1 skill missing=()
-  shift
-  for skill in "$@"; do
-    [[ -e "$CLAUDE_CONFIG_DIR/skills/$skill" ]] || missing+=("$skill")
-  done
-  ((${#missing[@]})) || return 0
-  npx skills add "$repo" --skill "${missing[@]}" --agent claude-code --yes -g
-}
-
-# Both honour CLAUDE_CONFIG_DIR, so run them once per profile config dir
+# The CLI honours CLAUDE_CONFIG_DIR, so run it once per profile config dir
 # (the -d check skips ~/.claude.json and an unmatched glob)
 for dir in "$HOME"/.claude.*; do
   [[ -d "$dir" ]] || continue
@@ -40,17 +29,6 @@ for dir in "$HOME"/.claude.*; do
     grep -qxF "$plugin@claude-plugins-official" <<<"$installed" ||
       claude plugin install "$plugin@claude-plugins-official"
   done
-
-  install_skills vercel-labs/skills find-skills
-  install_skills vercel-labs/agent-browser agent-browser
-  install_skills anthropics/skills mcp-builder
-  install_skills mattpocock/skills \
-    code-review codebase-design diagnosing-bugs domain-modeling \
-    git-guardrails-claude-code grill-me grill-with-docs grilling \
-    implement implement-spec improve-codebase-architecture loop-me pr \
-    prototype research retro setup-matt-pocock-skills setup-pre-commit tdd \
-    to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard \
-    writing-for-agents
 done
 
 # Langfuse tracing, personal only: work prompts and code must not leave the company.
@@ -63,7 +41,7 @@ if [[ -d "$CLAUDE_CONFIG_DIR" ]]; then
     claude plugin install langfuse-observability@langfuse-observability
 
   # The home-ops crawl4ai page reader, over the tailnet. headersHelper reads the Bearer token from
-  # crawl4ai-headers.json, so it stays out of .claude.json.
+  # crawl4ai-headers.json, so it stays out of .claude.json. Codex and opencode reach it through crawl4ai-mcp.
   claude mcp get crawl4ai &>/dev/null ||
     claude mcp add-json --scope user crawl4ai \
       '{"type":"sse","url":"https://crawl4ai.svc.sbbh.cloud/mcp/sse","headersHelper":"cat ~/.claude.personal/crawl4ai-headers.json"}'
