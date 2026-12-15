@@ -57,7 +57,9 @@ draft.
 
 A reply to a review bot (CodeRabbit and the like) is only the outcome, starting
 with it: `fixed in <sha>: <what changed>` or `leaving this as is: <why>`.
-Friendly words ("good catch", "thanks") are for people.
+Comments to people are polite, concise and decisive: state the position, with no
+pleasantries ("thanks for the idea", "good catch") and no deference ("happy
+to", "does that sound OK?").
 
 Once its PR is open, and only when its session name starts with the lowercase
 ref (a user-named session keeps its name), a worker renames itself with

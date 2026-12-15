@@ -158,6 +158,9 @@ Draft the review for the user, without posting:
 - **Summary**: what you checked and ran, what you skipped.
 - **Inline comments**: file, line, comment. One finding per comment, phrased
   as what to change and why.
+- **Tone**: polite, concise and decisive. No pleasantries ("thanks for
+  this", "great work") and no deference ("maybe consider", "does that sound
+  OK?").
 
 Approval rules:
 
