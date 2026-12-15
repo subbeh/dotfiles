@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# description: Install opencode
+
+set -euo pipefail
+
+# Installs to ~/.opencode/bin; 20-opencode.sh puts it on PATH, so keep the installer out of ~/.zshrc
+curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path

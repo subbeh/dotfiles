@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# description: Install Codex CLI
+# description: Install codex
 
 set -euo pipefail
 
-sudo npm i -g @openai/codex
+# Non-interactive: mate scripts must not prompt (the installer asks to start Codex)
+curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh

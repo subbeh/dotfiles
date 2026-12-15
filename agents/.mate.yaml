@@ -27,7 +27,6 @@ targets:
 packages:
   - agent-browser: npm
   - claude: brew
-  - opencode
 
 ignore:
   - "*.test.sh"
