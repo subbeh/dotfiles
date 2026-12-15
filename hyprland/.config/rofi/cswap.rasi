@@ -2,10 +2,10 @@
 
 window {
     location:   south;
-    y-offset:   30px;
+    y-offset:   -18px;
     x-offset:   0px;
 }
 
 listview {
-    lines:      3;
+    lines:      2;
 }
