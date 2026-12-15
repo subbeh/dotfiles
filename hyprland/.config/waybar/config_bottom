@@ -22,7 +22,6 @@
     "custom/restic",
     "custom/sep",
     "custom/claude",
-    "custom/cswap",
     "custom/agent-manager"
   ],
   "modules-right": [

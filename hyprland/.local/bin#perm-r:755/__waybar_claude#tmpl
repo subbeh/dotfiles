@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Waybar module: Claude plan usage (5h and 7d windows) as cached by _claude_statusline.
+# Waybar module: the active claude-swap (cswap) account with its 5h and 7d usage.
+# Click picks another account, right-click rotates to the next.
 set -uo pipefail
+
+# Waybar runs as a systemd user service, which lacks the shell's profile.d env
+export CLAUDE_CONFIG_DIR=${CLAUDE_CONFIG_DIR:-$HOME/.claude.personal}
 
 # Swap glyph to taste
 ICON=''
@@ -8,32 +12,76 @@ ICON=''
 COLORS='["#{{ .Vars.color.green.bright }}", "#bceaa3", "#c6d497", "#cdbe8b", "#d2a880", "#d59175", "#d7796a", "#{{ .Vars.color.red.base }}"]'
 # Nerd Font progress glyphs (U+EE00-EE05): start/middle/end, empty then filled
 GLYPHS='{"empty": ["", "", ""], "full": ["", "", ""]}'
-CACHE=${XDG_STATE_HOME:-$HOME/.local/state}/claude/usage.json
 
 hide() {
   echo '{"text": ""}'
   exit 0
 }
 
-# Hidden until a personal session has written the cache
-if [[ ! -r $CACHE ]] || ! command -v jq &>/dev/null; then hide; fi
+command -v cswap &>/dev/null || hide
+command -v jq &>/dev/null || hide
 
-jq -c --arg icon "$ICON" --argjson colors "$COLORS" --argjson glyphs "$GLYPHS" --argjson now "$(date +%s)" --argjson mtime "$(date -r "$CACHE" +%s)" '
-  def epoch: if type == "number" then . else sub("\\.[0-9]+"; "") | fromdateiso8601 end;
-  . as $rl
-  | [["5h", "five_hour", "%H:%M"], ["7d", "seven_day", "%a %H:%M"]]
-  | map(. as [$l, $k, $f] | $rl[$k] | select(. != null)
-      | {l: $l, p: (.used_percentage | round), r: (.resets_at | epoch)}
-      | .at = (.r | localtime | strftime($f)))
-  # Past the 5h reset the numbers are old: an uncoloured bar so the stale CSS colour shows
-  | any(.[]; .l == "5h" and .r <= $now) as $stale
-  | def bar: . as $p
-      | [range(1; 6) | $glyphs[if $p >= . * 20 - 10 then "full" else "empty" end][if . == 1 then 0 elif . == 5 then 2 else 1 end]]
-      | join("")
-      | if $stale then . else "<span color=\"\($colors[[($p / 12.5 | floor), 7] | min])\">\(.)</span>" end;
-  {
-    text: ("\($icon) " + (map("\(.l) \(.p | bar) \(.p)%") | join("  "))),
-    class: (if $stale then "stale" else "" end),
-    tooltip: (["<b>Claude plan usage</b>", ""] + map("\(.l)  \(.p)%  resets \(.at)")
-              + ["", "updated \(($now - $mtime) / 60 | floor)m ago"] | join("\n"))
-  }' "$CACHE" 2>/dev/null || hide
+# `<num>\t<label>\t<active>` per account; label is the alias, else the email's local part
+accounts() {
+  cswap list --json 2>/dev/null | jq -r '.accounts[] | [.number, (.alias // (.email | split("@")[0])), .active] | @tsv'
+}
+
+switch_done() { pkill -SIGRTMIN+12 waybar; exit 0; }
+
+# `_waybar_claude pick`: rofi list of accounts, switch to the chosen one.
+if [[ ${1:-} == pick ]]; then
+  # The theme centres the window; shift it under the cursor (the click on the module)
+  xoff=$(hyprctl monitors -j | jq -r --argjson cx "$(hyprctl cursorpos -j | jq .x)" \
+    '.[] | select(.focused) | ($cx - .x - .width / .scale / 2) | round') || xoff=0
+  chosen=$(accounts | awk -F'\t' '{print $1 "  " $2 ($3 == "true" ? "  ●" : "")}' |
+    rofi -dmenu -i -no-custom -theme "$HOME/.config/rofi/cswap.rasi" -theme-str "window { x-offset: ${xoff:-0}px; }" \
+      -click-to-exit -p cswap) || exit 0
+  [[ -n $chosen ]] && { cswap switch "${chosen%% *}" >/dev/null 2>&1 || notify-send -a cswap -u critical "cswap" "Switch failed"; }
+  switch_done
+fi
+
+# `_waybar_claude rotate`: next account.
+if [[ ${1:-} == rotate ]]; then
+  cswap switch >/dev/null 2>&1 || notify-send -a cswap -u critical "cswap" "Switch failed"
+  switch_done
+fi
+
+# ANSI SGR (1 bold, 2 dim, 38;5;N colour, 0 reset) to Pango spans; other codes are dropped
+ansi2pango() {
+  sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' | awk '
+    function hex(n,  t, v, r, g, b) {
+      if (n < 16) { split("000000 cd0000 00cd00 cdcd00 0000ee cd00cd 00cdcd e5e5e5 7f7f7f ff0000 00ff00 ffff00 5c5cff ff00ff 00ffff ffffff", t, " "); return "#" t[n + 1] }
+      if (n >= 232) { v = 8 + 10 * (n - 232); return sprintf("#%02x%02x%02x", v, v, v) }
+      n -= 16; r = int(n / 36); g = int(n / 6) % 6; b = n % 6
+      return sprintf("#%02x%02x%02x", r ? 55 + 40 * r : 0, g ? 55 + 40 * g : 0, b ? 55 + 40 * b : 0)
+    }
+    function close_all() { while (open > 0) { out = out "</span>"; open-- } }
+    {
+      out = ""; open = 0; s = $0
+      while (match(s, /\033\[[0-9;]*m/)) {
+        out = out substr(s, 1, RSTART - 1); code = substr(s, RSTART + 2, RLENGTH - 3); s = substr(s, RSTART + RLENGTH)
+        if (code == "" || code == "0") close_all()
+        else if (code == "1") { out = out "<span weight=\"bold\">"; open++ }
+        else if (code == "2") { out = out "<span alpha=\"60%\">"; open++ }
+        else if (code ~ /^38;5;[0-9]+$/) { split(code, a, ";"); out = out "<span color=\"" hex(a[3]) "\">"; open++ }
+      }
+      out = out s; close_all(); print out
+    }'
+}
+
+json=$(cswap list --json 2>/dev/null) && [[ -n $json ]] || hide
+# The update notice goes to stderr today; drop it from stdout too in case that changes
+tooltip=$(FORCE_COLOR=1 cswap list 2>/dev/null | grep -v 'newer version of claude-swap' | ansi2pango)
+
+jq -c --arg icon "$ICON" --arg tooltip "$tooltip" --argjson colors "$COLORS" --argjson glyphs "$GLYPHS" '
+  def bar: . as $p
+    | [range(1; 6) | $glyphs[if $p >= . * 20 - 10 then "full" else "empty" end][if . == 1 then 0 elif . == 5 then 2 else 1 end]]
+    | join("")
+    | "<span color=\"\($colors[[($p / 12.5 | floor), 7] | min])\">\(.)</span>";
+  (.accounts[] | select(.active)) as $a
+  | [["5h", "fiveHour"], ["7d", "sevenDay"]]
+  | map(. as [$l, $k] | $a.usage[$k] | select(. != null) | (.pct | round) as $p | "\($l) \($p | bar) \($p)%")
+  | {
+      text: ([$icon, ($a.alias // ($a.email | split("@")[0]) | gsub("&"; "&amp;") | gsub("<"; "&lt;"))] + . | join(" ")),
+      tooltip: $tooltip
+    }' <<<"$json" 2>/dev/null || hide

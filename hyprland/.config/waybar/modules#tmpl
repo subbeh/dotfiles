@@ -371,22 +371,11 @@
   "custom/claude": {
     "exec": "_waybar_claude",
     "return-type": "json",
-    "interval": 60,
+    "interval": 30,
     "tooltip": true,
     "signal": 12,
-    "on-click-right": "pkill -SIGRTMIN+12 waybar"
-  },
-  //
-  // CSWAP
-  //
-  "custom/cswap": {
-    "exec": "_waybar_cswap",
-    "return-type": "json",
-    "interval": 15,
-    "tooltip": true,
-    "signal": 14,
-    "on-click": "pkill -x rofi || _waybar_cswap pick",
-    "on-click-right": "_waybar_cswap rotate"
+    "on-click": "pkill -x rofi || _waybar_claude pick",
+    "on-click-right": "_waybar_claude rotate"
   },
   //
   // BITWARDEN

@@ -202,14 +202,6 @@ window#waybar.bottom :first-child {
   padding: 0 5px;
 }
 
-#custom-claude.stale {
-  color: @white;
-}
-
-#custom-cswap {
-  padding: 0 5px;
-}
-
 #custom-bitwarden {
   padding: 0 5px;
 }
