@@ -27,6 +27,7 @@ age:
 ignore:
   - "*.md"
   - "!**/.claude*/**/*.md"
+  - "!**/.agents/**/*.md"
   - .gitkeep
   - ".DS_Store"
 
