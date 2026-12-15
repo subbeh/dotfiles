@@ -1,0 +1,36 @@
+# >>> caveman:native-root
+model_provider = "caveman"
+# <<< caveman:native-root
+
+[tui]
+screen_reader_detection_done = true
+
+[tui.model_availability_nux]
+"gpt-6.1-sol" = 4
+
+[projects."/data/workspace/dotfiles"]
+trust_level = "trusted"
+
+[projects."/data/workspace/projects/statemate"]
+trust_level = "trusted"
+
+[projects."/data/workspace/projects/aven"]
+trust_level = "trusted"
+
+[projects."/tmp/amtail/work"]
+trust_level = "trusted"
+
+# >>> caveman:native-tables
+[model_providers.caveman]
+name = "Caveman"
+base_url = "http://127.0.0.1:8787/chatgpt"
+wire_api = "responses"
+requires_openai_auth = true
+
+[mcp_servers.caveman]
+command = "/home/sysadm/.caveman/bin/caveman-mcp"
+# <<< caveman:native-tables
+
+# The home-ops crawl4ai page reader; crawl4ai-mcp bridges its SSE endpoint to stdio
+[mcp_servers.crawl4ai]
+command = "crawl4ai-mcp"

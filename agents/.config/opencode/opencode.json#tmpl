@@ -8,5 +8,13 @@
         "apiKey": "{file:go.key}"
       }
     }
+{{- if ne .Profile "work" }}
+  },
+  "mcp": {
+    "crawl4ai": {
+      "type": "local",
+      "command": ["crawl4ai-mcp"]
+    }
+{{- end }}
   }
 }

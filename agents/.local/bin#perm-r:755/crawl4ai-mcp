@@ -1,0 +1,7 @@
+#!/bin/sh
+# stdio bridge to the home-ops crawl4ai MCP server, for agents without SSE support (Codex, opencode).
+# The Bearer token comes from the same headers file Claude's headersHelper reads.
+set -eu
+
+auth=$(jq -r .Authorization "$HOME/.claude.personal/crawl4ai-headers.json")
+exec npx -y mcp-remote https://crawl4ai.svc.sbbh.cloud/mcp/sse --transport sse-only --header "Authorization:$auth"
