@@ -6,8 +6,9 @@ targets:
 {{- end }}
 
 packages:
-  - claude: brew
   - agent-browser: npm
+  - claude: brew
+  - opencode
 
 ignore:
   - "*.test.sh"
