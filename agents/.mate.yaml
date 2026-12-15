@@ -16,7 +16,7 @@ targets:
     - .claude.work
 {{- end }}
   # One set of global instructions for every agent
-  .claude.shared/CLAUDE.md:
+  .agents/AGENTS.md:
     - .claude.personal/CLAUDE.md
 {{- if eq .Profile "work" }}
     - .claude.work/CLAUDE.md
