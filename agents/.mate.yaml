@@ -1,9 +1,28 @@
 targets:
+  # Skills deploy to ~/.agents/skills, which Codex and opencode read, and to each Claude config dir
+  .agents/skills:
+    - .agents/skills
+    - .claude.personal/skills
+{{- if eq .Profile "work" }}
+    - .claude.work/skills
+  # Work-only helper: keep it out of the personal Claude dir
+  .agents/skills/nighthawk.md:
+    - .agents/skills/nighthawk.md
+    - .claude.work/skills/nighthawk.md
+{{- end }}
   .claude.shared:
     - .claude.personal
 {{- if eq .Profile "work" }}
     - .claude.work
 {{- end }}
+  # One set of global instructions for every agent
+  .claude.shared/CLAUDE.md:
+    - .claude.personal/CLAUDE.md
+{{- if eq .Profile "work" }}
+    - .claude.work/CLAUDE.md
+{{- end }}
+    - .codex/AGENTS.md
+    - .config/opencode/AGENTS.md
 
 packages:
   - agent-browser: npm
