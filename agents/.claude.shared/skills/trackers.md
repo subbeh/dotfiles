@@ -84,6 +84,8 @@ the PR that implements it. `aven show <ref> --full --json` prints its metadata.
     `review_requested` (`review-pr` handles those); `author` and `assign` are
     covered by the lists above. Drop an item that is closed: the endpoint
     lists threads regardless of state, so check it with **GitHub read**.
+    Drop a `comment` thread, too, when **GitHub read** finds no comment or
+    review by the user in it: the reason outlives a comment they deleted.
 - **Find GitHub mirrored**: `aven list -A --metadata <key>=<owner>/<repo>#<n>`,
   every status. An `unknown-metadata-field` error means none is mirrored yet.
 - **GitHub read**: `gh issue view <n> --json state,stateReason,author,assignees,comments`
