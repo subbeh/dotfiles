@@ -194,10 +194,13 @@ When the user is done with the PR:
    server is untouched:
    `tmux -S /tmp/review-pr-<N>/sock/tmux-$(id -u)/agentmgr kill-server`.
 2. `rm -rf /tmp/review-pr-<N>`.
-3. The user deletes the `review-pr-<N>` session in agent-manager (`d`), which
-   removes the worktree and its `am/` branch. A "worktree kept" notice means
-   something in it is uncommitted or unpushed: show `git status` there and let
-   the user decide.
+3. Close the session: a review session cannot delete itself, so report back
+   to the session that spawned it (`spawned_by` in `list_sessions`) with
+   `send_session`, asking it to delete `review-pr-<N>` (its worktree and `am/`
+   branch go with it). Do this as soon as the user says they are done or have
+   posted their review; do not wait to be asked. A "worktree kept" notice
+   means something in it is uncommitted or unpushed: show `git status` there
+   and let the user decide.
 
 A push to the PR after your review needs a fresh one: rerun step 3, then
 review `<old head>..HEAD`.
