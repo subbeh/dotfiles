@@ -30,7 +30,7 @@ install_all() {
     code-review codebase-design diagnosing-bugs domain-modeling \
     git-guardrails-claude-code grill-me grill-with-docs grilling \
     implement implement-spec improve-codebase-architecture loop-me pr \
-    prototype research retro setup-matt-pocock-skills setup-pre-commit tdd \
+    prototype research retro setup-matt-pocock-skills tdd \
     to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard \
     writing-for-agents
 }

@@ -35,6 +35,7 @@ while IFS= read -r id; do
     ((++updated))
     ;;
   esac
-done < <(claude plugin list --json </dev/null | jq -r '.[].id')
+# Built-in plugins ship with Claude Code itself and can't be updated on their own
+done < <(claude plugin list --json </dev/null | jq -r '.[].id | select(endswith("@builtin") | not)')
 
 echo "$updated updated, $current current, $failed failed (restart Claude Code to apply)"

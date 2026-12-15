@@ -4,5 +4,6 @@
 
 command -v npx &>/dev/null || exit 0
 
-# The copies in ~/.agents/skills are shared and Claude only links them, so one run updates every agent
-npx skills update -g
+# The copies in ~/.agents/skills are shared and Claude only links them, so one run updates every agent.
+# --yes: never prompt; it keeps skills deleted upstream and skips updates the security audit flags
+npx skills update -g --yes
