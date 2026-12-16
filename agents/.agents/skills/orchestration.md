@@ -2,7 +2,8 @@
 
 How a `/tasks-pickup` orchestrator session and the **worker** sessions it spawns talk
 through aven and agent-manager. The aven commands behind each **operation** are
-in [`trackers.md`](trackers.md).
+in [`trackers.md`](trackers.md). Name every task to the user as its
+**Naming a task** says: ref plus title, never a bare ref.
 
 ## Ownership
 

@@ -6,8 +6,12 @@ each operation on it.
 ## Naming a task
 
 Whenever a task is named to the user (`AskUserQuestion` questions and options,
-tables, reports, final summaries), write it as `<REF> (<title>)`, e.g.
-`DOT-Q8WR (yank to end of line with Y in copy mode)`. The title may drop its
+tables, reports, final summaries, and every mention in running text: queue
+lists, recommendations, "Needs you" lines, findings relayed from a worker),
+write it as `<REF> (<title>)`, e.g.
+`DOT-Q8WR (yank to end of line with Y in copy mode)`. The user doesn't know
+tasks by ref, so a bare ref, or a shortened one like `Q8WR`, is never enough;
+in a list, give each ref its title. The title may drop its
 `type(scope): ` prefix. When an option label is too short for the title, the
 label holds the ref and a few-word subject, and the option's description
 carries the full title. Worker pings (`[tasks] <ref> <state>: ...`) and notes
