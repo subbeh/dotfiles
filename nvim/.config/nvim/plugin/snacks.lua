@@ -35,6 +35,7 @@ record_buffer_visit(vim.api.nvim_get_current_buf())
 require("snacks").setup({
   -- misc
   bigfile = { enabled = true },
+  image = { enabled = true },
   toggle = { enabled = true },
 
   -- dashboard
