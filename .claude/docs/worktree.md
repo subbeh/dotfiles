@@ -2,6 +2,11 @@
 
 Applies to a session in its own worktree (`dotfiles-worktrees/<name>`, branch `am/<name>`).
 
+Workers spawned by `/tasks-pickup` run in the main checkout on `main` and
+commit straight to it, because the `dotfiles` agent-manager group's worktree
+setting is `off` (a new machine needs that set: `r` on the group row). The main
+checkout is `dirname "$(git rev-parse --path-format=absolute --git-common-dir)"`.
+
 - Bare `mate` reads the main checkout's source, not the worktree. Run read-only
   commands as `STATEMATE_DIR=$PWD mate status|diff|eval|check|cat` so they check
   this worktree's files.

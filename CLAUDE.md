@@ -77,22 +77,9 @@ otherwise identically-numbered files (`11-aliases-linux.sh#profile:linux`).
 
 ## Lifecycle scripts
 
-`<order>-<name>.sh#<frequency>#<timing>[#tmpl][#profile:<name>]` — frequency
-is `once`, `onchange`, `always`, `daily`, `weekly`, `monthly`, or omitted (manual
-only); timing is `before` (default) or `after`. Order bands mirror `profile.d`:
-`00` daemons/system, `50` installs, `60`–`70` plugin updates, `90` anything
-interactive. Scripts must be idempotent — `once` can be replayed with
-`mate scripts run` — and must not prompt for input.
-
-```bash
-#!/usr/bin/env bash
-# description: Install/update foo plugins
-
-set -euo pipefail
-
-command -v foo &>/dev/null || exit 0
-foo update
-```
+Scripts must be idempotent (`once` can be replayed with `mate scripts run`) and
+must not prompt for input. Read `.claude/docs/lifecycle-scripts.md` before
+adding or renaming one: naming pattern, order bands, example.
 
 ## Secrets
 
@@ -136,16 +123,10 @@ asked, and never push unless told to.
 
 ### Worktrees
 
-Workers spawned by `/tasks-pickup` run in the main checkout on `main` and
-commit straight to it, because the `dotfiles` agent-manager group's worktree
-setting is `off` (a new machine needs that set: `r` on the group row). They share the checkout, so stage explicit paths and use
-`reserve_files` on contested files. Only a session started with its own
-agent-manager worktree (`dotfiles-worktrees/<name>`, branch `am/<name>`) follows
-the rest of this section. The main checkout is `dirname "$(git rev-parse --path-format=absolute --git-common-dir)"`.
-
-In such a worktree, read `.claude/docs/worktree.md` before running `mate` or
-landing: it covers `STATEMATE_DIR=$PWD`, deferred deploys, `git mv` for
-attributes, and the rebase + ff-only land steps.
+Workers spawned by `/tasks-pickup` run in the main checkout on `main`: stage
+explicit paths and `reserve_files` contested files. A session in its own
+agent-manager worktree reads `.claude/docs/worktree.md` before running `mate` or
+landing.
 
 **Commit with the `/dotfiles-commit` skill.**
 
