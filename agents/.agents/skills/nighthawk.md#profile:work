@@ -3,8 +3,8 @@
 Jamf's hosted agent. It reads a Jira ticket, works the code in a Jamf org repo
 and opens a draft PR, on Jamf quota instead of this session's tokens. This file
 deploys to `~/.claude.work` only: a shared `tasks-*` skill offers Nighthawk
-only when `../nighthawk.md` exists, and the offers and run steps live in those
-skills, not here.
+only when `../nighthawk.md` exists. The `/tasks-pickup` steps are below;
+`/tasks-takeover` keeps its own.
 
 ## When to offer it
 
@@ -65,3 +65,78 @@ so the PR it opens has an owner to fix its CI and review comments:
   merged.
 - A fix after that is the worker's: a new `iterate` run on the same PR, or a
   local fix on the PR's head branch in its worktree.
+
+## In tasks-pickup
+
+Step numbers are `/tasks-pickup`'s.
+
+### Step 4: starting a task
+
+Run this after the brief and its open questions, before starting on **Next**.
+
+**Nighthawk check**: when `../nighthawk.md` exists and the tracker is aven +
+Jira, read that file and run its availability check. Then ask "Nighthawk fix
+(Recommended)" / "Local work" / "Cancel"; when `unavailable`, drop the first
+option and give its setup note. On Nighthawk, in place of **Next**:
+
+1. A local task with no `jira` key gets one first: **Ticket** in
+   `../trackers.md`.
+2. Launch through the `vector-nighthawk:cli` skill:
+   `jx nighthawk fix <KEY> --repo <repo> -o json` (`--repos` per repo when the
+   task spans several), with the task's scope and acceptance criteria in
+   `--context`. No aven ref goes in `--context`, Jira or the PR.
+3. Add a **note** `Nighthawk run <id> on <KEY>` and poll the run to the end.
+4. When it opens a draft PR, add a **note** with the PR URL and the run's
+   cost, set the task's `pr` metadata with **Link** in `../trackers.md`, and
+   report `review`. Its CI and review comments are yours from then on, as for
+   any PR you open: an `iterate` run, or a local fix on its head branch.
+
+### Step 5: legacy board rows
+
+`nighthawk=<run id>` names the task's latest Nighthawk run. Its worker session
+launched it and reports for it. A row with a run but no worker session is
+legacy (launched before runs moved to workers): take its state from
+`jx nighthawk runs get <id> -o json`.
+
+### Step 6: report and ask
+
+A legacy Nighthawk row shows `nighthawk <run id>` as its worker and the run's
+state as its state.
+
+When a legacy Nighthawk run has opened its draft PR and the row has no `pr`,
+record it before asking: **Start** the task if it isn't `active`, add a
+**note** with the PR URL and the run's cost, and set the task's `pr` metadata
+with **Link** in `../trackers.md`.
+
+A failed or canceled legacy Nighthawk run ranks with a dead or errored worker
+in the options. A legacy Nighthawk run whose PR is open is parked like a
+`review` report.
+
+You never launch a Nighthawk run yourself: a legacy Nighthawk task that needs
+a fix or a review first gets a worker, spawned with **Start a task**'s steps
+and `/tasks-takeover <ref>`, whose Nighthawk check offers `iterate`.
+
+When `../nighthawk.md` exists, a task with a `review` report also gets a
+"Nighthawk review" option, unless its PR is a draft the user hasn't marked
+ready (offer it then only when asked). Hand it to the task's worker (**Relay a
+decision**), so the findings land where they get fixed: the worker runs the
+availability check, confirms the launch with the user in its own session,
+launches `jx nighthawk run <KEY> --skill pr-review:review --param pr_url=<url>
+-o json` through the `vector-nighthawk:cli` skill, adds a **note**
+`Nighthawk review <id> on <KEY>` (not `Nighthawk run`: the board reads that as
+the task's latest run), and reports the rating, the cost and its proposed
+fixes. A task with no `jira` key gets none.
+
+### Step 7: actions
+
+Every task starts in a worker session, Nighthawk included: the worker's step 4
+runs the Nighthawk check and launches the run itself, so it owns the PR's CI
+and review comments.
+
+A legacy Nighthawk task has no session, worktree or local commits: its close check is
+its PR merged (`gh pr view <n> --repo <owner>/<repo> --json state`), and only
+step 1, and step 3 in epic scope, apply.
+
+For a failed or canceled legacy Nighthawk run, ask whether to start a worker
+for it (**Start a task**'s steps, with `/tasks-takeover <ref>` when its PR is
+open) or leave it. A worker whose own run failed reports that itself.

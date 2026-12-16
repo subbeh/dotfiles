@@ -41,6 +41,8 @@ Pick the mode, first match wins:
 Done when you hold the tracker and the mode, and as orchestrator also your own
 name and group and the scope.
 
+When `../nighthawk.md` exists, read it for Nighthawk tasks and rows.
+
 ## 2. Pick the task
 
 With a ref as the argument, use it. Otherwise print the open tasks as a table
@@ -102,23 +104,6 @@ Open: <questions for the user, or none>
 
 When **Open** is not none, settle it with `AskUserQuestion` first.
 
-**Nighthawk check**: when `../nighthawk.md` exists and the tracker is aven +
-Jira, read that file and run its availability check. Then ask "Nighthawk fix
-(Recommended)" / "Local work" / "Cancel"; when `unavailable`, drop the first
-option and give its setup note. On Nighthawk, in place of **Next**:
-
-1. A local task with no `jira` key gets one first: **Ticket** in
-   `../trackers.md`.
-2. Launch through the `vector-nighthawk:cli` skill:
-   `jx nighthawk fix <KEY> --repo <repo> -o json` (`--repos` per repo when the
-   task spans several), with the task's scope and acceptance criteria in
-   `--context`. No aven ref goes in `--context`, Jira or the PR.
-3. Add a **note** `Nighthawk run <id> on <KEY>` and poll the run to the end.
-4. When it opens a draft PR, add a **note** with the PR URL and the run's
-   cost, set the task's `pr` metadata with **Link** in `../trackers.md`, and
-   report `review`. Its CI and review comments are yours from then on, as for
-   any PR you open: an `iterate` run, or a local fix on its head branch.
-
 Then start on **Next**. Steps 5–7 are the orchestrator's alone.
 
 ## 5. Rebuild
@@ -138,10 +123,6 @@ in step 2's order, with its owner, worker session, the worker's status and the
 latest `report`; the script's header comment lists every field.
 `owned_elsewhere=yes` marks a task whose owner is another session that is
 still running.
-`nighthawk=<run id>` names the task's latest Nighthawk run. Its worker session
-launched it and reports for it. A row with a run but no worker session is
-legacy (launched before runs moved to workers): take its state from
-`jx nighthawk runs get <id> -o json`.
 
 Done when you hold this round's board.
 
@@ -156,16 +137,10 @@ mention it in that row's last-report cell.
 
 Print one table from the board's rows: ref, priority, title, aven status,
 worker session, its model and effort, its state, last report, any `/live/` lease
-it holds, and `owned by <name>` where that applies. A legacy Nighthawk row
-shows `nighthawk <run id>` as its worker and the run's state as its state. Mention
+it holds, and `owned by <name>` where that applies. Mention
 it when more than 3 workers are `working` at once. When `strays` isn't `-`,
 name them: archive alone leaves a session running (agent-manager issue #915),
 and the user decides whether to kill them.
-
-When a legacy Nighthawk run has opened its draft PR and the row has no `pr`,
-record it before asking: **Start** the task if it isn't `active`, add a
-**note** with the PR URL and the run's cost, and set the task's `pr` metadata
-with **Link** in `../trackers.md`.
 
 When the board's `inbox` count is above 0, first ask with `AskUserQuestion` whether to
 triage it now. On yes, triage the inbox (step 7), then go back to step 5.
@@ -173,7 +148,7 @@ triage it now. On yes, triage the inbox (step 7), then go back to step 5.
 Ask with `AskUserQuestion`. Options come from the table, recommended in this
 order:
 
-1. A dead or errored worker, or a failed or canceled legacy Nighthawk run.
+1. A dead or errored worker.
 2. A `done` report: close the task.
 3. A `handover` report: start the successor.
 4. Start the next task.
@@ -181,24 +156,10 @@ order:
 A `landing` or `waiting` report gets no option (see the top of this step).
 
 Check a session (`agent-manager read`) and take over a task owned elsewhere go
-last. A `review` report, or a legacy Nighthawk run whose PR is open, is parked
+last. A `review` report is parked
 on teammates and gets no option: show its PR's CI and review state in the
 table, and recommend the task again once the user reports the merge (ping its
 worker to report `done`, then close it) or asks for a fix (ping its worker).
-You never launch a Nighthawk run yourself: a legacy Nighthawk task that needs
-a fix or a review first gets a worker, spawned with **Start a task**'s steps
-and `/tasks-takeover <ref>`, whose Nighthawk check offers `iterate`.
-
-When `../nighthawk.md` exists, a task with a `review` report also gets a
-"Nighthawk review" option, unless its PR is a draft the user hasn't marked
-ready (offer it then only when asked). Hand it to the task's worker (**Relay a
-decision**), so the findings land where they get fixed: the worker runs the
-availability check, confirms the launch with the user in its own session,
-launches `jx nighthawk run <KEY> --skill pr-review:review --param pr_url=<url>
--o json` through the `vector-nighthawk:cli` skill, adds a **note**
-`Nighthawk review <id> on <KEY>` (not `Nighthawk run`: the board reads that as
-the task's latest run), and reports the rating, the cost and its proposed
-fixes. A task with no `jira` key gets none.
 
 Act on the answer (step 7), then go back to step 5.
 
@@ -218,9 +179,7 @@ effort: the task's `model-` and `effort-` labels, else the rule in
 [`../worker-sizing.md`](../worker-sizing.md). Ask which one, unless the task
 came as the argument.
 
-Every task starts in a worker session, Nighthawk included: the worker's step 4
-runs the Nighthawk check and launches the run itself, so it owns the PR's CI
-and review comments.
+Every task starts in a worker session.
 
 1. Write the ownership **note**: `Orchestrated by <your name> in <your group>`.
 2. Pick the subgroup: `<your group>/<name>`, where `<name>` is the epic's slug
@@ -285,10 +244,6 @@ ask before you:
    sessions, offer `agent-manager delete-group <path>`. Repo scope never offers
    it: the next spawn recreates the subgroup.
 
-A legacy Nighthawk task has no session, worktree or local commits: its close check is
-its PR merged (`gh pr view <n> --repo <owner>/<repo> --json state`), and only
-step 1, and step 3 in epic scope, apply.
-
 When the `done` report says the task needs more PRs, skip step 1 and step 3:
 the task stays open, and its next PR goes into **Start a task**'s options as
 a new worker (`/tasks-takeover <ref>`, with a fresh worktree unless the group's is `off`).
@@ -311,10 +266,6 @@ The successor takes the task's labels.
 
 Ask whether to revive it (`agent-manager revive <id>`, which resumes its
 conversation), start a successor as above, or leave it.
-
-For a failed or canceled legacy Nighthawk run, ask whether to start a worker
-for it (**Start a task**'s steps, with `/tasks-takeover <ref>` when its PR is
-open) or leave it. A worker whose own run failed reports that itself.
 
 ### Take over a task owned elsewhere
 
