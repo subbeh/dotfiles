@@ -48,15 +48,18 @@ resumes every open run from `queue`'s lines:
 
 Spawn the state's agent with `run_in_background`, the prompt holding only
 `Run folder: <run>. Worktree: <worktree>. Base: <base>.` plus the extras
-below. When it completes, run
-`<fx> record <ref> <stage> --tokens <total_tokens> --ms <duration_ms>` from
-its completion notice (`<stage>` is the state, or `security`), then **Then**.
+below. `Protected: <config.json protected, or none>.` is written
+`<protected>`. When its report arrives, do **Then** at once. Run
+`<fx> record <ref> <stage> --tokens <total_tokens> --ms <duration_ms>`
+(`<stage>` is the state, or `security`) whenever its token and time numbers
+arrive, even in a later notice: a missing or late usage notice never holds up
+a run.
 
 | State | Agent | Then |
 |---|---|---|
-| `intake` | `factory-intake` | line 1 of intake.md: ACCEPT → `<fx> advance <ref> spec`; NEEDS-INFO → `needs-info`; REJECT → `rejected` |
-| `spec` | `factory-spec` | `<fx> advance <ref> build` |
-| `build` | `factory-builder`, plus `Round: <round>.` | `<fx> advance <ref> check` |
+| `intake` | `factory-intake`, plus `<protected>` | line 1 of intake.md: ACCEPT → `<fx> advance <ref> spec`; NEEDS-INFO → `needs-info`; REJECT → `rejected` |
+| `spec` | `factory-spec`, plus `<protected>` | `<fx> advance <ref> build` |
+| `build` | `factory-builder`, plus `Round: <round>.` and `<protected>` | `<fx> advance <ref> check` |
 | `check` | none | `<fx> check <ref>`: it moves the run itself |
 | `review` | `factory-reviewer` with `model: haiku` for `risk=low`, else `sonnet`, plus `Hot spots: <config.json hot_spots, or none>.`; with `security: true`, `factory-security` at the same time | once both are back: any `VERDICT: CHANGES` → `<fx> advance <ref> build`, else `approve` |
 | `approve` | `factory-approver` | `<fx> advance <ref> awaiting-you` |
