@@ -389,7 +389,7 @@ def run_checks(st, base):
     if st["kind"] == "bug":
         # shortcut: the base run checks out the whole base commit, so a repro test the branch adds is
         # missing there and fails trivially; overlay the branch's test files once runs show it matters.
-        at_base = repro_at(wt, base, st["repro"])
+        at_base = run_at(wt, base, ["bash", "-c", st["repro"]]).returncode
         at_head = sh(["bash", "-c", st["repro"]], cwd=wt, check=False).returncode
         repro = f"`{st['repro']}`: exit {at_base} at base {base[:12]} (want non-zero), exit {at_head} at HEAD (want 0)"
         if at_base == 0:
@@ -408,11 +408,11 @@ def run_checks(st, base):
     return not problems, "; ".join(problems)
 
 
-def repro_at(wt, sha, cmd):
-    tmp = tempfile.mkdtemp(prefix="factory-repro-")
+def run_at(wt, sha, cmd):
+    tmp = tempfile.mkdtemp(prefix="factory-at-")
     git(wt, "worktree", "add", "--detach", tmp, sha)
     try:
-        return sh(["bash", "-c", cmd], cwd=tmp, check=False).returncode
+        return sh(cmd, cwd=tmp, check=False)
     finally:
         git(wt, "worktree", "remove", "--force", tmp)
 
@@ -543,6 +543,27 @@ def cmd_record(ref, stage, tokens, ms):
     save(st)
 
 
+def cmd_init():
+    """Run checks.sh on the base branch; enable the repo only when it passes."""
+    p, checks = factory_dir() / "config.json", factory_dir() / "checks.sh"
+    if not (p.is_file() and checks.is_file()):
+        raise Refuse(f"write {p} and {checks} first")
+    cfg = json.loads(p.read_text())
+    cfg.setdefault("hot_spots", [])
+    protected = cfg.setdefault("protected", [])
+    if ".github/workflows/**" not in protected:
+        protected.insert(0, ".github/workflows/**")
+    r = run_at(main_checkout(), cfg["base"], ["bash", str(checks)])
+    cfg["enabled"] = r.returncode == 0
+    p.write_text(json.dumps(cfg, indent=2) + "\n")
+    if r.returncode:
+        tail = "\n".join((r.stdout + r.stderr).splitlines()[-40:])
+        raise Refuse(
+            f"checks.sh exited {r.returncode} on {cfg['base']}, so the factory stays disabled:\n{tail}"
+        )
+    print(f"enabled: checks.sh passes on {cfg['base']}")
+
+
 def cmd_status():
     print(
         f"{'ref':<10} {'state':<13} {'round':>5} {'risk':<7} {'tokens':>9} {'time':>8}"
@@ -585,6 +606,7 @@ def main(argv=None):
     sub.add_parser("decline", help="end the run").add_argument("ref")
     sub.add_parser("sweep", help="close pr-open runs whose PR merged or closed")
     sub.add_parser("status", help="table of every run")
+    sub.add_parser("init", help="run checks.sh on the base branch; enable on a pass")
     args = vars(p.parse_args(argv))
     cmd = args.pop("cmd")
     try:

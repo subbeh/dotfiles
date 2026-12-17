@@ -1,6 +1,7 @@
 ---
 name: factory
-description: Run this repo's factory - take ready aven tasks labelled factory through intake, spec, build, checks and review to a PR draft you approve, refine or decline.
+description: Run this repo's factory - take ready aven tasks labelled factory through intake, spec, build, checks and review to a PR draft you approve, refine or decline. `/factory init` sets a repo up.
+argument-hint: "[init]"
 disable-model-invocation: true
 ---
 
@@ -29,6 +30,8 @@ run's `worktree`, `base`, `round`, `risk`, `security` and `escalated`.
   as each step says; never work around it.
 
 ## 1. Set up
+
+With the argument `init`, go to **Init** instead.
 
 Run `<fx> sweep`, then `<fx> queue`. A refusal naming config.json or
 `enabled` means the repo has no factory yet: show it and stop. A fresh session
@@ -107,3 +110,32 @@ prints no `new` line.
 Then print `<fx> status`, and name each run that ended this session with its
 outcome: the PR URL, or for `needs-info` and `rejected`, line 1 and the
 Summary of its intake.md.
+
+## Init
+
+`/factory init` writes the repo's config to `<dir>` =
+`$XDG_WORKSPACE_DIR/agent_data/<repo>/factory` and enables the factory only
+once its checks pass on the base branch. Rerun it after the checks change.
+
+1. Find what verifies a change here: CI under `.github/workflows/`, then
+   `Makefile`, `justfile`, `package.json` scripts, `CLAUDE.md`, `AGENTS.md`,
+   `CONTRIBUTING.md`. Take the lint, type-check and test commands that need no
+   secrets, prompts or live services.
+2. Write `<dir>/checks.sh`: `#!/usr/bin/env bash`, `set -euo pipefail`, then
+   those commands. It runs with cwd = a checkout of the branch under test.
+3. Write `<dir>/config.json`, keeping an existing file's choices that still
+   hold:
+   - `base`: the default branch (`git symbolic-ref refs/remotes/origin/HEAD`).
+   - `protected`: globs a run must never change: CI, release and deploy
+     config, encrypted or secret files. `<fx> init` adds
+     `.github/workflows/**` itself.
+   - `hot_spots`: globs where a change needs a closer review: auth, money,
+     migrations, the core files `git log` shows churning most.
+   - `enabled`: `false`.
+4. Run `<fx> init`. It runs checks.sh on the base branch and sets `enabled`
+   from the result. On a refusal whose cause is checks.sh itself (a wrong
+   command, a missing tool), fix the script and run it once more. A failure
+   of the repo's own checks leaves the factory disabled.
+
+Done when `<fx> init` has run. Show config.json and checks.sh, then either
+`enabled` or the refusal's failure output.

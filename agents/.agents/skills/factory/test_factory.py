@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -150,6 +151,18 @@ class FactoryTest(unittest.TestCase):
         self.assertEqual(self.cli("check", "DME-1")[0], 0)
         self.assertEqual(factory.load("DME-1")["state"], "review")
         self.assertIn("exit 1 at base", (self.dir / "DME-1" / "checks.md").read_text())
+
+    def test_init_enables_only_when_checks_pass_on_base(self):
+        self.checks(1)
+        with unittest.mock.patch.object(factory, "main_checkout", lambda: self.repo):
+            code, err = self.cli("init")
+            cfg = json.loads((self.dir / "config.json").read_text())
+            self.assertEqual((code, cfg["enabled"]), (1, False))
+            self.assertIn("checks.sh exited 1 on main", err)
+            self.assertIn(".github/workflows/**", cfg["protected"])
+            self.checks(0)
+            self.assertEqual(self.cli("init")[0], 0)
+        self.assertTrue(json.loads((self.dir / "config.json").read_text())["enabled"])
 
     def test_branch_name_carries_no_ref_and_avoids_taken_names(self):
         title = "fix(agents): keep DME-1 out of x"
