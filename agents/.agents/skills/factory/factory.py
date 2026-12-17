@@ -220,6 +220,28 @@ def slug(title):
     return "-".join(words[:4])
 
 
+def branch_for(repo, ref, title):
+    # Task refs stay off the remote: name by slug, numbered only when taken here or on origin.
+    prefix = ref.split("-")[0]
+    name = "factory/" + (
+        slug(re.sub(rf"\b{re.escape(prefix)}-\w+", "", title, flags=re.IGNORECASE))
+        or "change"
+    )
+
+    def taken(b):
+        local = ["git", "rev-parse", "-q", "--verify", f"refs/heads/{b}"]
+        remote = ["git", "ls-remote", "--exit-code", "--heads", "origin", b]
+        return any(
+            sh(c, cwd=repo, check=False).returncode == 0 for c in (local, remote)
+        )
+
+    branch, n = name, 1
+    while taken(branch):
+        n += 1
+        branch = f"{name}-{n}"
+    return branch
+
+
 # Commands
 
 
@@ -233,8 +255,8 @@ def cmd_start(ref):
     if r.returncode or ctx.returncode:
         raise Refuse(f"cannot read {ref} from aven")
     title = json.loads(r.stdout)["title"]
-    branch = f"factory/{ref.lower()}-{slug(title)}"
     main = main_checkout()
+    branch = branch_for(main, ref, title)
     sh(
         [
             "wt",

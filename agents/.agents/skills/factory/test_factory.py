@@ -38,7 +38,7 @@ class FactoryTest(unittest.TestCase):
             "-m",
             "base",
         )
-        git(self.repo, "worktree", "add", "-q", "-b", "factory/dme-1-x", str(self.wt))
+        git(self.repo, "worktree", "add", "-q", "-b", "factory/x", str(self.wt))
         (self.wt / "fixed").write_text("")
         git(self.wt, "add", "fixed")
         git(
@@ -84,7 +84,7 @@ class FactoryTest(unittest.TestCase):
             "kind": "feature",
             "security": False,
             "repro": None,
-            "branch": "factory/dme-1-x",
+            "branch": "factory/x",
             "worktree": str(self.wt),
             "base": "main",
             "pr": None,
@@ -150,6 +150,16 @@ class FactoryTest(unittest.TestCase):
         self.assertEqual(self.cli("check", "DME-1")[0], 0)
         self.assertEqual(factory.load("DME-1")["state"], "review")
         self.assertIn("exit 1 at base", (self.dir / "DME-1" / "checks.md").read_text())
+
+    def test_branch_name_carries_no_ref_and_avoids_taken_names(self):
+        title = "fix(agents): keep DME-1 out of x"
+        self.assertEqual(
+            factory.branch_for(self.repo, "DME-1", title), "factory/keep-out-of-x"
+        )
+        git(self.repo, "branch", "factory/keep-out-of-x")
+        branch = factory.branch_for(self.repo, "DME-1", title)
+        self.assertEqual(branch, "factory/keep-out-of-x-2")
+        self.assertNotIn("dme-1", branch.lower())
 
 
 if __name__ == "__main__":

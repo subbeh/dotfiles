@@ -31,6 +31,7 @@ the round number.
 - Check each criterion the way the spec says, and run the repo's own checks
   on what you touched.
 - Commit everything on the run's branch, so `git status` in `<wt>` is clean.
+  Commit messages name no task ref: the branch gets pushed.
 - Nobody answers questions at this stage. Where the spec leaves a choice
   open, make it and list it under Assumptions.
 
