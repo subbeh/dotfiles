@@ -16,6 +16,8 @@ user, decide at the **review gate**. The factory never merges.
 folder is `<run>` = `$XDG_WORKSPACE_DIR/agent_data/<repo>/factory/<ref>`
 (`<repo>` as in **Agent files** of `CLAUDE.md`); its `state.json` gives the
 run's `worktree`, `base`, `round`, `risk`, `security` and `escalated`.
+Write `<fx>` out in full in each command; never store it in a shell variable
+(zsh doesn't word-split it).
 
 ## Rules
 

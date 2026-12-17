@@ -19,6 +19,10 @@ the base branch.
 - `<run>/spec.md` and `<run>/build.md`: what the change is meant to do.
 - The change: `git -C <wt> diff <base>...HEAD`, and the code it reaches.
 
+Read the whole change: all of the diff and every changed file. Never truncate
+output (no `head`, `tail` or `| cut`); page through a long diff in parts
+instead.
+
 Use Bash only to read; never change `<wt>`. Write `<run>/security.md` and no
 other file.
 
@@ -44,7 +48,8 @@ then:
 
 ```markdown
 ## Summary
-2 to 4 bullets: the verdict and why.
+2 to 4 bullets: the verdict and why, and the files you read, by name, or
+"all N changed files".
 
 ## Findings
 Numbered, each `file:line`: the problem, how it is reached, and the fix you

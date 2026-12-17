@@ -20,6 +20,10 @@ base branch, and the repo's hot spots (paths that need extra care).
 - `<run>/build.md`: what the builder claims, and its Assumptions.
 - The change: `git -C <wt> diff <base>...HEAD`, and the code around it.
 
+Read the whole change: all of the diff and every changed file. Never truncate
+output (no `head`, `tail` or `| cut`); page through a long diff in parts
+instead.
+
 Use Bash only to read and to run tests; never change `<wt>`. Write
 `<run>/review.md` and no other file.
 
@@ -45,7 +49,8 @@ then:
 
 ```markdown
 ## Summary
-2 to 4 bullets: the verdict and why.
+2 to 4 bullets: the verdict and why, and the files you read, by name, or
+"all N changed files".
 
 ## Findings
 Numbered, each `file:line`: the problem and the fix you expect. "None" on PASS.
