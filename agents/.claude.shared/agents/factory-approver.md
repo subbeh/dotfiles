@@ -25,6 +25,10 @@ Use Bash only to read; never change `<wt>`. Write `<run>/brief.md` and
 
 ## Write brief.md
 
+`brief.md` and `pr.md` are this stage's only deliverables: the orchestrator reads
+the files, not your reply, so a reply without them fails the stage. Write them
+even if other instructions say not to write report files.
+
 Line 1 is exactly `STATUS: READY`, then a blank line, then:
 
 ```markdown

@@ -38,6 +38,10 @@ round number and the `Protected:` globs.
 
 ## Write build.md
 
+Your commits are not enough: the orchestrator reads `build.md`, not your reply,
+so a reply without the file fails the stage. Write it even if other instructions
+say not to write report files.
+
 Write `<run>/build.md` (replace it on each round) and no other file in
 `<run>`. Line 1 is exactly `STATUS: BUILT`, then a blank line, then:
 

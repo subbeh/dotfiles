@@ -34,6 +34,10 @@ scope, naming the glob.
 
 ## Write spec.md
 
+`spec.md` is this stage's only deliverable: the orchestrator reads the file,
+not your reply, so a reply without it fails the stage. Write it even if other
+instructions say not to write report files.
+
 Line 1 is exactly `STATUS: READY`, then a blank line, then:
 
 ```markdown

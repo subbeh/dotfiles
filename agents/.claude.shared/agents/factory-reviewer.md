@@ -36,6 +36,10 @@ own rules don't require are not findings.
 
 ## Write review.md
 
+`review.md` is this stage's only deliverable: the orchestrator reads the file,
+not your reply, so a reply without it fails the stage. Write it even if other
+instructions say not to write report files.
+
 Line 1 is exactly `VERDICT: PASS` or `VERDICT: CHANGES`, then a blank line,
 then:
 

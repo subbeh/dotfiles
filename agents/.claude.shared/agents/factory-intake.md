@@ -55,6 +55,10 @@ On ACCEPT, rate:
 
 ## Write intake.md
 
+`intake.md` is this stage's only deliverable: the orchestrator reads the file,
+not your reply, so a reply without it fails the stage. Write it even if other
+instructions say not to write report files.
+
 Line 1 is exactly one of:
 
 ```text

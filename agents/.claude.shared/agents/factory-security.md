@@ -35,6 +35,10 @@ Raise only real, reachable problems, each with how it would be exploited.
 
 ## Write security.md
 
+`security.md` is this stage's only deliverable: the orchestrator reads the file,
+not your reply, so a reply without it fails the stage. Write it even if other
+instructions say not to write report files.
+
 Line 1 is exactly `VERDICT: PASS` or `VERDICT: CHANGES`, then a blank line,
 then:
 
