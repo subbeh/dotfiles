@@ -30,3 +30,4 @@ packages:
 
 ignore:
   - "*.test.sh"
+  - "test_*.py"

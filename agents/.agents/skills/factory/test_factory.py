@@ -1,0 +1,156 @@
+"""Tests for factory.py. Run: python3 -m unittest test_factory (from this folder)."""
+
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+import factory
+
+
+def git(cwd, *args):
+    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+
+
+class FactoryTest(unittest.TestCase):
+    def setUp(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.repo, self.wt, self.dir = tmp / "repo", tmp / "wt", tmp / "factory"
+        self.repo.mkdir()
+        git(self.repo, "init", "-q", "-b", "main")
+        git(
+            self.repo,
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "base",
+        )
+        git(self.repo, "worktree", "add", "-q", "-b", "factory/dme-1-x", str(self.wt))
+        (self.wt / "fixed").write_text("")
+        git(self.wt, "add", "fixed")
+        git(
+            self.wt,
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "-m",
+            "fix",
+        )
+        (self.dir / "DME-1").mkdir(parents=True)
+        (self.dir / "config.json").write_text(
+            json.dumps({"base": "main", "protected": [], "enabled": True})
+        )
+        self.checks(0)
+        os.environ["FACTORY_DIR"] = str(self.dir)
+        self.addCleanup(os.environ.pop, "FACTORY_DIR")
+        self.notes = []
+        for name, fake in {"aven": self.aven, "cleanup": lambda st: None}.items():
+            self.addCleanup(setattr, factory, name, getattr(factory, name))
+            setattr(factory, name, fake)
+
+    def aven(self, *args, input=None):
+        if args[0] == "note":
+            self.notes.append(input)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    def checks(self, code):
+        (self.dir / "checks.sh").write_text(f"exit {code}\n")
+
+    def run_in(self, state, **kw):
+        st = {
+            "ref": "DME-1",
+            "title": "x",
+            "state": state,
+            "since": time.time(),
+            "round": 1,
+            "escalated": False,
+            "risk": "low",
+            "kind": "feature",
+            "security": False,
+            "repro": None,
+            "branch": "factory/dme-1-x",
+            "worktree": str(self.wt),
+            "base": "main",
+            "pr": None,
+            "usage": {},
+            "history": [],
+        } | kw
+        factory.save(st)
+
+    def write(self, name, text):
+        (self.dir / "DME-1" / name).write_text(text)
+
+    def cli(self, *argv):
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = factory.main(list(argv))
+        return code, err.getvalue()
+
+    def test_illegal_move_is_refused(self):
+        self.run_in("intake")
+        code, err = self.cli("advance", "DME-1", "build")
+        self.assertEqual(code, 1)
+        self.assertIn("intake → build is not a move", err)
+        self.assertEqual(factory.load("DME-1")["state"], "intake")
+
+    def test_missing_or_stale_verdict_line_is_refused(self):
+        self.run_in("intake")
+        self.write("intake.md", "## Summary\n\nLooks fine.\n")
+        code, err = self.cli("advance", "DME-1", "spec")
+        self.assertEqual(code, 1)
+        self.assertIn("intake.md opens with '## Summary'", err)
+        # A verdict written before the run entered its state is an earlier round's, not evidence.
+        self.write("intake.md", "VERDICT: ACCEPT risk=low kind=feature security=no\n")
+        old = time.time() - 60
+        os.utime(self.dir / "DME-1" / "intake.md", (old, old))
+        code, err = self.cli("advance", "DME-1", "spec")
+        self.assertIn("predates this intake stage", err)
+        self.assertEqual(factory.load("DME-1")["state"], "intake")
+
+    def test_failing_check_sends_the_run_back_to_build(self):
+        self.run_in("check")
+        self.checks(1)
+        self.assertEqual(self.cli("check", "DME-1")[0], 0)
+        st = factory.load("DME-1")
+        self.assertEqual((st["state"], st["round"]), ("build", 2))
+        self.assertTrue(
+            (self.dir / "DME-1" / "checks.md").read_text().startswith("RESULT: FAIL")
+        )
+        self.assertIn("factory: check → build", self.notes[-1])
+
+    def test_round_cap_escalates_to_awaiting_you(self):
+        self.run_in("review", round=3)
+        self.write(
+            "review.md", "VERDICT: CHANGES\n\n## Summary\n\nfactory.py:1 is wrong.\n"
+        )
+        self.assertEqual(self.cli("advance", "DME-1", "build")[0], 0)
+        st = factory.load("DME-1")
+        self.assertEqual(
+            (st["state"], st["round"], st["escalated"]), ("awaiting-you", 3, True)
+        )
+
+    def test_bug_repro_must_fail_at_base_and_pass_at_head(self):
+        self.run_in("check", kind="bug", repro="test -f fixed")
+        self.assertEqual(self.cli("check", "DME-1")[0], 0)
+        self.assertEqual(factory.load("DME-1")["state"], "review")
+        self.assertIn("exit 1 at base", (self.dir / "DME-1" / "checks.md").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()
