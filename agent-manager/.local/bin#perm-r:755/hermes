@@ -24,20 +24,32 @@ for arg in "$@"; do
 done
 case $profile in *[!a-z0-9_-]*) echo "hermes: bad profile name: $profile" >&2; exit 1 ;; esac
 
-# The dashboard's password never leaves the container; only a token that expires after 12 hours does.
+# The Webapp's password never leaves the vps; only a token that expires after 12 hours does.
+# The Webapp takes a token on its own only from a native app's sign-in (PKCE), not a browser login's.
 token=$(ssh -o BatchMode=yes vps docker exec -i hermes python3 - <<'PY'
-import json, os, urllib.request
+import base64, hashlib, json, os, secrets, urllib.parse, urllib.request
 
 env = os.environ
-body = {"provider": "basic", "username": env["HERMES_DASHBOARD_BASIC_AUTH_USERNAME"],
-        "password": env["HERMES_DASHBOARD_BASIC_AUTH_PASSWORD"]}
-req = urllib.request.Request("http://127.0.0.1:9119/auth/password-login", json.dumps(body).encode(),
-                             {"Content-Type": "application/json"})
-with urllib.request.urlopen(req, timeout=15) as r:
-    for cookie in r.headers.get_all("Set-Cookie") or []:
-        name, _, rest = cookie.partition("=")
-        if name.endswith("hermes_session_at"):
-            print(rest.split(";", 1)[0])
+base = "https://hermes.vps.sbbh.cloud"  # sign-in must start on the Webapp's public host
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+
+
+def post(path, body):
+    req = urllib.request.Request(base + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with opener.open(req, timeout=15) as r:
+        return json.load(r)
+
+
+verifier = secrets.token_urlsafe(48)
+challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+# Nothing listens on the redirect address: the code is read from the login's answer.
+query = {"provider": "basic", "redirect_uri": "http://127.0.0.1:1/cb", "code_challenge": challenge,
+         "code_challenge_method": "S256", "state": "cli"}
+opener.open(f"{base}/auth/native/authorize?{urllib.parse.urlencode(query)}", timeout=15).close()
+login = post("/auth/password-login", {"provider": "basic", "username": env["HERMES_DASHBOARD_BASIC_AUTH_USERNAME"],
+                                      "password": env["HERMES_DASHBOARD_BASIC_AUTH_PASSWORD"]})
+code = urllib.parse.parse_qs(urllib.parse.urlsplit(login["next"]).query)["code"][0]
+print(post("/auth/native/token", {"code": code, "code_verifier": verifier})["access_token"])
 PY
 )
 [ -n "$token" ] || { echo "hermes: no token from the vps" >&2; exit 1; }
