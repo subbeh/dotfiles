@@ -15,10 +15,13 @@ PR and its mode and hand off; the review session does the rest. When the
 arguments carry `--here`, you are the review session: skip to step 3 in the
 worktree you were started in, in the mode the arguments name.
 
-Two modes:
+Three modes:
 
 - **Build** (`--build`): build the app for the user to run by hand in a
   sandbox, then stop. CI and the review bots cover tests and lint.
+- **Assess** (`--assess`): judge from the code whether the change is a good
+  addition: worth having, well built, safe to merge. Steps 3, 5 and **Assess**
+  under step 7. CI covers the build and tests.
 - **Full** (`--full`): steps 3–10, with the local test suite and a written
   review.
 
@@ -33,7 +36,7 @@ gh pr list --search "-author:@me -is:draft review:none"
 ```
 
 Unless the arguments name a mode, ask with `AskUserQuestion`: **Build only
-(Recommended)** or **Full review**.
+(Recommended)**, **Assess** or **Full review**.
 
 ## 2. Hand off
 
@@ -49,12 +52,13 @@ Spawn the review session in agent-manager, filed under a `review` subgroup:
 4. Otherwise `create_session` with `group: <parent>/review`,
    `name: review-pr-<N>`, `directory` set to the main checkout,
    `worktree: true` (agent-manager creates and owns the `am/review-pr-<N>`
-   worktree), and `prompt: /review-pr <N> --here --build` (or `--full`).
+   worktree), and `prompt: /review-pr <N> --here --build` (or `--assess`,
+   `--full`).
    Size the session to the mode with `model` and `effort`:
    - **build**: `model: sonnet`, `effort: low`. It builds and explains,
      nothing to judge.
-   - **full**: `model: opus`, `effort: high`. Its approval rests on the
-     judgement.
+   - **assess**, **full**: `model: opus`, `effort: high`. The verdict rests
+     on the judgement.
 
    A name the CLI refuses comes back with the ones it lists: pick the
    matching one from that list and retry.
@@ -149,6 +153,34 @@ Then apply **every** rule in the repo's review policy to the diff and give each
 one a verdict: met, missed (with file and line), or not applicable. Read every
 changed file, not only the hunks. Done means every rule has a verdict and every
 changed file has been read.
+
+### Assess
+
+In **assess** mode this replaces the above. Read every changed file in full and
+the callers of what changed, then answer each question with evidence (file and
+line, issue, or doc):
+
+- **Worth having**: does the problem exist on the base branch, who hits it and
+  how often? Does the change fit the repo's stated direction (`PRODUCT.md` or
+  similar)? Does something in the repo, or an open issue or PR, already solve
+  it?
+- **Well built**: does it fix the cause, in the right place, the way the code
+  around it works? Is there a smaller version that does the same? Would the
+  tests fail without the change? Which of the repo's review rules does it miss?
+- **Safe to merge**: what could break for existing users (stored data,
+  upgrades, security, platforms, speed), how likely is it, and can it be backed
+  out?
+- **Cost of keeping it**: what does the maintainer have to keep working from
+  now on?
+
+Check the PR body's claims against the code, and trace each failed or cancelled
+CI job to the change or to something else.
+
+Report to the user: the recommendation first (merge, merge after changes, or
+don't merge) with its main reason, then a short answer per question, the
+findings with the most severe first, and what you could not verify. Done means
+every question has an answer with evidence. Then ask with `AskUserQuestion`
+whether to draft a review to post: on yes, continue at step 8.
 
 ## 8. Draft the verdict
 
