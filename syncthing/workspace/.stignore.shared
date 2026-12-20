@@ -30,3 +30,7 @@ node_modules/
 (?d).ansible/
 *.log
 maintenance.lock
+
+// Rust build cache and toolchain of an agent factory: gigabytes, rebuilt locally.
+/agent_data/*/factory/cache
+/agent_data/*/factory/rust-*
