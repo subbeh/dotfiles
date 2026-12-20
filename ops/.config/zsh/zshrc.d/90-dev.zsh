@@ -28,3 +28,7 @@ zinit wait lucid as'null' id-as'defer-infra' nocd atload'
 
 chkcmd direnv && eval "$(direnv hook zsh)"
 chkcmd aws && complete -C $(which aws_completer) aws
+
+alias mki="make install"
+alias mkb="make build"
+alias mkba="make build-all"
