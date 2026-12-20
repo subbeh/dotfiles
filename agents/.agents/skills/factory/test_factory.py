@@ -152,6 +152,12 @@ class FactoryTest(unittest.TestCase):
         self.assertEqual(factory.load("DME-1")["state"], "review")
         self.assertIn("exit 1 at base", (self.dir / "DME-1" / "checks.md").read_text())
 
+    def test_bug_repro_in_markdown_backticks_runs_as_written(self):
+        # Unstripped, bash would run the printed "ok" as a command and fail at HEAD.
+        self.run_in("check", kind="bug", repro="`test -f fixed && echo ok`")
+        self.assertEqual(self.cli("check", "DME-1")[0], 0)
+        self.assertEqual(factory.load("DME-1")["state"], "review")
+
     def test_init_enables_only_when_checks_pass_on_base(self):
         self.checks(1)
         with unittest.mock.patch.object(factory, "main_checkout", lambda: self.repo):

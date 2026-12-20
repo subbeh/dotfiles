@@ -389,8 +389,10 @@ def run_checks(st, base):
     if st["kind"] == "bug":
         # shortcut: the base run checks out the whole base commit, so a repro test the branch adds is
         # missing there and fails trivially; overlay the branch's test files once runs show it matters.
-        at_base = run_at(wt, base, ["bash", "-c", st["repro"]]).returncode
-        at_head = sh(["bash", "-c", st["repro"]], cwd=wt, check=False).returncode
+        # Specs write the command in Markdown backticks, which bash would run as a command substitution.
+        cmd = st["repro"].strip().strip("`")
+        at_base = run_at(wt, base, ["bash", "-c", cmd]).returncode
+        at_head = sh(["bash", "-c", cmd], cwd=wt, check=False).returncode
         repro = f"`{st['repro']}`: exit {at_base} at base {base[:12]} (want non-zero), exit {at_head} at HEAD (want 0)"
         if at_base == 0:
             problems.append(
