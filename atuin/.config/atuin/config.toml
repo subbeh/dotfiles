@@ -27,9 +27,6 @@ common_subcommands = [
 ]
 ignored_commands = ["cd", "ls", "ll", "vi", "z"]
 
-[sync]
-records = true
-
 [daemon]
 enabled = true
 autostart = true
