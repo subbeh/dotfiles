@@ -253,7 +253,8 @@ Approval rules:
 - A PR touching a path `CODEOWNERS` reserves for the maintainer gets a comment,
   with the approval left to them.
 - A change that breaks behaviour or shifts the project's direction needs the
-  maintainer's agreement before approval; tag them in the summary.
+  maintainer's agreement before approval; say so in the summary, without an
+  `@` mention: never tag the maintainer in a review or comment.
 - The review text carries only what is in the repo: no local paths, hostnames,
   other projects, or employer details.
 
