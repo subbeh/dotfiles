@@ -47,6 +47,8 @@ Run `aven prime` once before the first aven operation: it carries aven's rules
 - **Read**: `aven context <ref>`, then its `read=` command when it leaves out
   earlier notes. A **GitHub-mirrored task** also gets **GitHub read** on its
   item.
+  To save or edit a description, read it with `aven show <ref> --full --json`:
+  without `--full` the field is missing, and no error says so.
 - **Note**: `aven note <ref> --stdin`
 - **Start**: `aven edit <ref> --status active`
 - **Create**: `aven add`

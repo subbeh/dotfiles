@@ -19,7 +19,7 @@ av() { aven "$@" ${ws:+--workspace "$ws"}; }
 # worker subgroup (<group>/<name>), which orchestrators have written by mistake.
 # shellcheck disable=SC2016,SC2034 # jq source, used by the sourcing scripts
 tasks_jq='
-def latest($p): [.notes[].body | split("\n")[0] | select(startswith($p)) | ltrimstr($p)] | last;
+def latest($p): [.notes[].body | split("\n")[0] | strings | select(startswith($p)) | ltrimstr($p)] | last;
 def owner: (latest("Orchestrated by ") | values | capture("^(?<name>.*?) in (?<group>.*)$")) // null;
 def live($o): [.[] | select(.name == $o.name and (.group == $o.group or .group + "/" + .name == $o.group) and .running and (.archived | not))];
 '

@@ -74,7 +74,8 @@ notes T-3 "Orchestrated by gone in g" "Nighthawk run r-old on CA-1" "Nighthawk r
 jq '.metadata = {jira: "CA-1", pr: "o/r#7"}' "$NOTES/T-3.json" >"$tmp/x" && mv "$tmp/x" "$NOTES/T-3.json"
 notes T-4 "Claimed by someone in /work"
 notes T-5 "Claimed by deadone in /work"
-notes T-12 "Claimed by t-12-a in $repo"
+# An empty note must not stop the board.
+notes T-12 "Claimed by t-12-a in $repo" ""
 # Over the kernel's per-argument limit (128 KiB): the notes must not reach jq as one argument.
 head -c 200000 /dev/zero | tr '\0' x | jq -Rs '{notes: [{body: .}]}' >"$NOTES/T-13.json"
 {
