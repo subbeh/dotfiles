@@ -10,6 +10,12 @@ hooks:
       - ".config/waybar/**"
     do:
       - run: systemctl --user restart waybar.service
+  waybar-network:
+    match:
+      - ".config/systemd/user/waybar-network.service"
+      - ".local/bin/_net_monitor"
+    do:
+      - run: systemctl --user daemon-reload && systemctl --user restart waybar-network.service
 
 packages:
   # hyprland

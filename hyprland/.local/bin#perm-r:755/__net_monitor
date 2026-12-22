@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Refreshes waybar's network module when an IPv4 address or route changes.
+
+# IPv4 only: IPv6 router advertisements emit events periodically
+ip -4 monitor address route | while read -r _; do
+  # debounce: wait for 1s of quiet, at most 3s
+  end=$((SECONDS + 3))
+  while ((SECONDS < end)) && read -r -t 1 _; do :; done
+  # -x: realtime signals kill scripts that don't handle them
+  pkill -RTMIN+7 -x waybar
+done

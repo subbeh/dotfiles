@@ -37,8 +37,8 @@ is_enabled() {
           .addr_info[] | select(.family == "inet" and .scope == "global").local')
       local ssid
       local signal
-      ssid=$(nmcli -t -f active,ssid dev wifi | awk -F: '/^yes:/ {print $2}')
-      signal=$(nmcli -f IN-USE,SIGNAL dev wifi | awk '/^\*/ {print $2}')
+      ssid=$(nmcli -t -f active,ssid dev wifi list --rescan no | awk -F: '/^yes:/ {print $2}')
+      signal=$(nmcli -f IN-USE,SIGNAL dev wifi list --rescan no | awk '/^\*/ {print $2}')
       [[ -n "$ssid" ]] && extra_info+="ssid=$ssid\n"
       [[ -n "$signal" ]] && extra_info+="signal=$signal"
     fi
@@ -57,16 +57,16 @@ is_enabled() {
     fi
     ;;
   "inet")
-    if ping -c 1 1.1.1.1 &>/dev/null; then
+    if ping -c 1 -W 2 1.1.1.1 &>/dev/null; then
       status=true
-      ifconfig="$(curl -s -4 ipconfig.io/json)"
+      ifconfig="$(curl -s -4 --max-time 3 ipconfig.io/json)"
       ip_addrs="$(echo "$ifconfig" | jq -r '.ip')"
       country_iso=$(echo "$ifconfig" | jq -r '.country_iso')
       country="$(echo "$ifconfig" | jq -r '.country')"
     fi
     ;;
   "dns")
-    if nslookup google.com &>/dev/null; then
+    if nslookup -timeout=2 -retry=0 google.com &>/dev/null; then
       status=true
       ip_addrs=$(grep -m 1 "nameserver" /etc/resolv.conf | awk '{print $2}')
     fi

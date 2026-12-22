@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh waybar's network module on network changes
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/_net_monitor
+Restart=always
+RestartSec=2
