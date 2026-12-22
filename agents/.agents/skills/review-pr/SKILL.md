@@ -14,15 +14,18 @@ PR and its mode and hand off; the review session does the rest. When the
 arguments carry `--here`, you are the review session: skip to step 3 in the
 worktree you were started in, in the mode the arguments name.
 
+The PR's branch belongs to its author: never commit or push to it. A fix you
+would make goes in a review comment.
+
 Three modes:
 
 - **Build** (`--build`): build the app for the user to run by hand in a
-  sandbox, then stop. CI and the review bots cover tests and lint.
+  sandbox, then stop. Steps 3–5. CI and the review bots cover tests and lint.
 - **Assess** (`--assess`): judge from the code whether the change is a good
-  addition: worth having, well built, safe to merge. Steps 3, 5 and **Assess**
+  addition: worth having, well built, safe to merge. Steps 3, 4 and **Assess**
   under step 7. CI covers the build and tests.
-- **Full** (`--full`): steps 3–10, with the local test suite and a written
-  review.
+- **Full** (`--full`): steps 3–10: run the change, compare it with the base
+  branch, and write a review.
 
 ## 1. Pick the PR
 
@@ -51,8 +54,8 @@ Spawn the review session in agent-manager, filed under a `review` subgroup:
    worktree), and `prompt: /review-pr <N> --here --build` (or `--assess`,
    `--full`).
    Size the session to the mode with `model` and `effort`:
-   - **build**: `model: sonnet`, `effort: low`. It builds and explains,
-     nothing to judge.
+   - **build**: `model: sonnet`, `effort: medium`. It judges only whether the
+     diff is safe to run.
    - **assess**, **full**: `model: opus`, `effort: high`. The verdict rests
      on the judgement.
 
@@ -63,7 +66,7 @@ Tell the user the session's name and stop here: the review and its
 conversation belong to that session.
 
 Without the agent-manager MCP tools, check the PR out with
-`wt switch pr:<N> --no-cd`, then continue in that worktree from step 4.
+`wt switch pr:<N> --no-cd`, then continue in that worktree from step 3.
 
 ## 3. Check out the PR
 
@@ -81,7 +84,48 @@ git fetch <remote> <base branch> +pull/<N>/head:refs/remotes/<remote>/pr/<N>
 git reset --hard <remote>/pr/<N>
 ```
 
-## 4. Build the app
+## 4. Read the PR
+
+Read the whole diff before you build, test or run anything from it: those run
+the author's code on this machine.
+
+```sh
+gh pr view <N> --json title,body,author,files,reviews,reviewDecision,statusCheckRollup,closingIssuesReferences
+gh pr view <N> --comments
+git diff <remote>/<base branch>...HEAD
+```
+
+- Read the linked issue: it is the **spec** the change answers.
+- Look for code that would act outside the sandbox when it is built, tested or
+  run: build and install scripts, CI workflows, tests, new or changed
+  dependencies, network calls, paths in the user's home. When you find some,
+  show it to the user and ask before going on.
+
+Done when every changed file is read and each of those is ruled out or shown to
+the user.
+
+**CI waiting for approval**: GitHub holds a first-time contributor's workflows
+until someone with write access lets them run. This lists the held ones:
+
+```sh
+gh api "repos/{owner}/{repo}/actions/runs?head_sha=$(git rev-parse HEAD)" \
+  -q '.workflow_runs[] | select(.conclusion == "action_required") | .name'
+```
+
+When it prints any and the diff is safe, give the user the PR's URL and ask
+them to click "Approve workflow run" there; the click is theirs. Go on
+meanwhile: only the verdict needs CI's result.
+
+In **build** mode, go on to step 5. Otherwise also:
+
+- Read the repo's review rules in full: `REVIEW.md`, `AGENTS.md` (or
+  `CLAUDE.md`), the review section of `CONTRIBUTING.md`, and `CODEOWNERS`.
+- Stop and tell the user when the author is you (`gh api user -q .login`):
+  nobody approves their own PR.
+- Note unanswered bot findings (CodeRabbit and the like). Where the repo says
+  human review waits for them, say so and ask whether to continue.
+
+## 5. Build the app
 
 Build the PR into a sandbox directory outside the worktree, `<sandbox>` =
 `/tmp/review-<repo>-<N>` (anything left in the worktree keeps it from being
@@ -98,8 +142,11 @@ that use what it does have: its tests, a dry run, the rendered output.
 
 ### Test plan
 
-End with a short test plan for the user, built from the PR body (its own test
-steps first), the linked issue, and the diff:
+In **full** mode, write one only when the change is visible: something the user
+can see or trigger in the running app. Otherwise go on to step 6.
+
+Give the user a short test plan, built from the PR body (its own test steps
+first), the linked issue, and the diff:
 
 - **What changed**: one or two sentences, the behaviour the user will see.
 - **Steps**: three to six numbered steps, each one action in the sandbox and
@@ -113,26 +160,28 @@ not a step.
 
 In **build** mode, stop here: the user runs and judges the change.
 
-## 5. Read the context
-
-```sh
-gh pr view <N> --json title,body,author,files,reviews,reviewDecision,statusCheckRollup,closingIssuesReferences
-gh pr view <N> --comments
-```
-
-- Read the linked issue: it is the **spec** the change answers.
-- Read the repo's review rules in full: `REVIEW.md`, `AGENTS.md` (or
-  `CLAUDE.md`), the review section of `CONTRIBUTING.md`, and `CODEOWNERS`.
-- Stop and tell the user when the author is you (`gh api user -q .login`):
-  nobody approves their own PR.
-- Note unanswered bot findings (CodeRabbit and the like). Where the repo says
-  human review waits for them, say so and ask whether to continue.
-
 ## 6. Run it
 
-Run the full check set the repo's agent docs name (format, vet, the test
-command with its environment), from the worktree. A check you skipped is
-reported as skipped.
+Three checks. Report one you skipped as skipped, with the reason.
+
+- **Touched packages**: run the format, lint and test commands the repo's agent
+  docs name, with their environment, on the packages the PR touches. CI covers
+  the full suite.
+- **New tests on the base**: the tests the PR adds or changes must fail without
+  its change. Check the base out beside the sandbox, put the PR's test files on
+  top and run them there:
+
+  ```sh
+  git worktree add --detach <sandbox>-base/src "$(git merge-base HEAD <remote>/<base branch>)"
+  git -C <sandbox>-base/src checkout <remote>/pr/<N> -- <test files>
+  ```
+
+  A test that passes there doesn't cover the change: that is a finding. One
+  that only fails to compile proves nothing: check out the PR's other files
+  there too, undo just the fix, and run it again.
+- **Before and after**: build the base from `<sandbox>-base/src` with step 5's
+  recipe and `<sandbox>-base` as its sandbox. Run the same scenario in both
+  builds and note what differs, in numbers where the PR claims any.
 
 ## 7. Review it
 
@@ -175,10 +224,19 @@ whether to draft a review to post: on yes, continue at step 8.
 
 ## 8. Draft the verdict
 
-Draft the review for the user, without posting:
+First give the user what they need to decide:
 
-- **Event**: approve, comment, or request changes, with the reason.
-- **Summary**: what you checked and ran, what you skipped.
+- A visible change: ask what they saw when they ran the test plan, and wait for
+  the answer.
+- Any other change, and every change in **assess** mode: the findings and the
+  key hunks, the few that carry the change, quoted with file and line.
+
+Then draft the review, without posting:
+
+- **Event**: approve when nothing is open, comment for questions and small
+  points, request changes for a defect. Give the user the reason.
+- **Summary**: a few plain sentences: what you checked and ran, what you
+  skipped.
 - **Inline comments**: file, line, comment. One finding per comment, phrased
   as what to change and why.
 - **Tone**: polite, concise and decisive. No pleasantries ("thanks for
@@ -187,6 +245,8 @@ Draft the review for the user, without posting:
 
 Approval rules:
 
+- Approve only once the repo's own CI has passed on the reviewed head. A green
+  rollup can mean that only a review bot reported.
 - `gh repo view <owner>/<repo> --json viewerPermission` says what your approval
   is worth: with `WRITE`, `MAINTAIN` or `ADMIN` it can count toward merge,
   otherwise it is advisory. Tell the user which with the draft.
@@ -199,26 +259,37 @@ Approval rules:
 
 ## 9. Post it
 
-Post only after the user approves the draft.
+Show the user the exact text, summary and inline comments, and post it only
+once they approve it. Any later edit needs their approval again.
+
+`<head>` is the commit you reviewed (`git rev-parse HEAD`). When
+`gh pr view <N> --json headRefOid` shows another one, the author pushed
+meanwhile: review the new commits first (see the end of step 10).
 
 ```sh
-gh pr review <N> --approve|--comment|--request-changes --body-file <file>
+mkdir -p <sandbox>  # then write review.json there
+gh api repos/{owner}/{repo}/pulls/<N>/reviews --input <sandbox>/review.json
+# {"commit_id":"<head>","event":"APPROVE|COMMENT|REQUEST_CHANGES","body":"...",
+#  "comments":[{"path":"a.go","line":12,"side":"RIGHT","body":"..."}]}
 ```
 
-Inline comments go in one review through the API:
+After an approval that counts toward merge, ask with `AskUserQuestion` whether
+to **merge** or **leave it** to the author or maintainer. On merge, use the
+method the repo allows
+(`gh repo view <owner>/<repo> --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed`):
 
 ```sh
-gh api repos/{owner}/{repo}/pulls/<N>/reviews --input review.json
-# {"event":"COMMENT","body":"...","comments":[{"path":"a.go","line":12,"side":"RIGHT","body":"..."}]}
+gh pr merge <N> --squash|--merge|--rebase --match-head-commit <head>
 ```
 
 ## 10. Clean up
 
 When the user is done with the PR:
 
-1. Stop what step 4 started and nothing else, with the clean up in
+1. Stop what steps 5 and 6 started and nothing else, with the clean up in
    `repos/<repo>.md` when it has one.
-2. `rm -rf <sandbox>`.
+2. `git worktree remove --force <sandbox>-base/src` when step 6 made it, then
+   `rm -rf <sandbox> <sandbox>-base`.
 3. Close the session: a review session cannot delete itself, so report back
    to the session that spawned it (`spawned_by` in `list_sessions`) with
    `send_session`, asking it to delete `review-pr-<N>`, by its id (its
@@ -227,5 +298,5 @@ When the user is done with the PR:
    "worktree kept" notice means something in it is uncommitted or unpushed:
    show `git status` there and let the user decide.
 
-A push to the PR after your review needs a fresh one: rerun step 3, then
-review `<old head>..HEAD`.
+A push to the PR after your review needs a fresh one: rerun step 3, then review
+only `<old head>..HEAD`, from step 4 on.

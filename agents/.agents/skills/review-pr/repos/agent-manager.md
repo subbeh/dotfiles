@@ -2,7 +2,7 @@
 
 ## Build and run
 
-The recipe is Capturing a TUI frame in `CONTRIBUTING.md`, minus the outer tmux
+The recipe is Capturing a TUI frame in `.github/CONTRIBUTING.md`, minus the outer tmux
 the user does not need: a throwaway `HOME` and a short `TMUX_TMPDIR`, since a
 socket path under the worktree runs past the 104-character limit.
 
@@ -28,7 +28,8 @@ Cover both keyboard and mouse.
 
 ## Clean up
 
-Name the sandbox's socket, so the user's own server is untouched:
+Name the sandbox's socket, so the user's own server is untouched. Do the same
+for `<sandbox>-base` when it ran:
 
 ```sh
 tmux -S <sandbox>/sock/tmux-$(id -u)/agentmgr kill-server
