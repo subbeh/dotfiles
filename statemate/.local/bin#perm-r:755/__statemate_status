@@ -47,7 +47,7 @@ waybar)
   else
     # Get full status for tooltip
     full_status=$(mate status 2>/dev/null)
-    jq -cn --arg t " ${status/</}" --arg tip "$full_status" \
+    jq -cn --arg t " ${status//</}" --arg tip "${full_status//</}" \
       '{text: $t, class: "dirty", tooltip: $tip}'
   fi
   ;;
