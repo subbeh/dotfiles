@@ -32,9 +32,28 @@ Three modes:
 Given a number or URL, use it. Otherwise follow
 [`../sync-prs/SKILL.md`](../sync-prs/SKILL.md) to pick one from the PR board.
 
-Unless the arguments name a mode, ask with `AskUserQuestion`: **Build only**,
-**Assess** or **Full review**. Recommend Build when the repo has an app to run,
-Assess when it has none (a library, infrastructure code, config).
+Unless the arguments name a mode, recommend one for this PR. Once the PR is
+picked, see what it touches:
+
+```sh
+gh pr view <N> --json title,body,additions,deletions,files \
+  -q '.title, .body[:3000], "+\(.additions) -\(.deletions)", .files[].path'
+```
+
+Take the first that fits:
+
+1. **Full**: reading can't settle whether it is right. It touches stored data
+   or migrations, security, concurrency or process handling, or its body claims
+   a speed gain or a bug fix that only shows when the app runs.
+2. **Build**: the open question is how it looks or feels. It is a small, visible
+   change to an app the user can run. Build ends without a verdict.
+3. **Assess**: everything else, such as CI, dependencies, docs, tests, internal
+   code, or a new feature whose worth is the question.
+
+Ask with `AskUserQuestion`, in a call of its own after the PR is picked: the
+recommended mode first, marked "(Recommended)", its description giving the
+reason from this PR ("changes only two CI workflows, nothing to run"), then the
+other two.
 
 ## 2. Hand off
 
