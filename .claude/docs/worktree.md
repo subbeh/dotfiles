@@ -24,4 +24,6 @@ checkout is `dirname "$(git rev-parse --path-format=absolute --git-common-dir)"`
    rebase again. When the main checkout's uncommitted changes touch the same
    files, stop and ask; leave them as they are.
 1. Report the landed commits and what the user still runs (`mate apply` is a reminder,
-   not something to wait on): any `mate clean` for removed or renamed sources, and the push.
+   not something to wait on, and only when `mate status <path>`, run after landing and
+   just before the reply, still lists the changed files: bare `mate` reads the main
+   checkout): any `mate clean` for removed or renamed sources, and the push.

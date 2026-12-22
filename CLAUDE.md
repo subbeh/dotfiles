@@ -29,8 +29,10 @@ apply overwrites it.
 
 - Run freely: `status`, `diff`, `check`, `eval`, `cat`, `managed`, `profile`,
   `config`, `doctor`, `packages list`, `scripts list`, `secrets status|list`.
-- Never run `apply`, and never offer or ask to: the user always runs it. When a
-  change needs deploying, say what it deploys and leave it there.
+- Never run `apply`, and never offer or ask to: the user always runs it. Mention
+  `apply` only when `mate status <path>`, run just before the reply, still lists the
+  changed files: say what it deploys and leave it there. Otherwise say the change is
+  deployed or say nothing.
 - Ask first — these mutate the live machine: `clean`, `delete`, `forget`,
   `packages apply`, `scripts run`, `secrets update`.
 - `edit`, `encrypt`, `decrypt`, `rename` touch only the repo; use them freely to
