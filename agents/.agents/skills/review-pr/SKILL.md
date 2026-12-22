@@ -26,13 +26,8 @@ Three modes:
 
 ## 1. Pick the PR
 
-Given a number or URL, use it. Otherwise list the queue and ask with
-`AskUserQuestion` which one to take:
-
-```sh
-gh pr list --search "review-requested:@me"
-gh pr list --search "-author:@me -is:draft review:none"
-```
+Given a number or URL, use it. Otherwise follow
+[`../sync-prs/SKILL.md`](../sync-prs/SKILL.md) to pick one from the PR board.
 
 Unless the arguments name a mode, ask with `AskUserQuestion`: **Build only**,
 **Assess** or **Full review**. Recommend Build when the repo has an app to run,
