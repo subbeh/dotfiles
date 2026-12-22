@@ -17,8 +17,8 @@ A worktree has `git rev-parse --git-dir` different from `git rev-parse --git-com
 
 - Commit on the worktree's `am/` branch, and run every `mate` verifier as `STATEMATE_DIR=$PWD mate ...`.
 - After the last group, when `git status --porcelain` is empty, ask with `AskUserQuestion`: **Land on main**
-  (Recommended) or **Keep on the branch**. Landing follows **Land** under Worktrees in the repo's
-  `CLAUDE.md`.
+  (Recommended) or **Keep on the branch**. Landing follows **Land** in
+  `.claude/docs/worktree.md`.
 - The workflow ends once `main` holds the commits (`git merge-base --is-ancestor HEAD main`) or the user
   chose to keep them. An orchestrated worker then reports `done`.
 - Never run `mate apply`, and never offer or ask to: the user always runs it. Mention
@@ -44,15 +44,15 @@ A worktree has `git rev-parse --git-dir` different from `git rev-parse --git-com
 
 - **Analyzes actual diffs**: Reads full diffs to understand scope, not just filenames or TODO items
 - **AI-driven grouping**: Groups by logical relationships and actual changes, not just directory
-- **Cleanliness check**: Before review, scans each group's diff for debug prints, TODO/FIXME/WIP markers, merge conflict artifacts, stray commented-out code, and placeholder values; runs `shellcheck`/`mate eval`/`stylua`/`luacheck` on touched files and `gitleaks stdin` on the staged diff for secrets. Anything found is surfaced via AskUserQuestion instead of being committed silently
+- **Cleanliness check**: Before review, scans each group's diff for debug prints, TODO/FIXME/WIP markers, merge conflict artifacts, stray commented-out code, and placeholder values; runs `shellcheck`/`mate eval`/`stylua`/`luacheck` on touched files and `gitleaks stdin` on the group's diff for secrets. Anything found is surfaced via AskUserQuestion instead of being committed silently
 - **Never renders secrets into the transcript**: skips `mate eval` on any template calling `bitwarden(...)` and checks it via a redirected exit-code-only probe instead, since `mate eval` prints the real decrypted secret to stdout
 - **Shows reasoning**: Explains WHY files were grouped together based on what changed
-- **Interactive prompts**: Uses AskUserQuestion for Commit / Skip / Show diff / Chat / Quit actions
+- **Interactive prompts**: Uses AskUserQuestion for Commit / Skip / Show diff / Quit actions
 - **Show diff option**: View the actual code changes for a group before deciding
-- **Chat option**: Discuss grouping, ask questions, or provide different instructions
+- **Free text (chat)**: Discuss grouping, ask questions, or provide different instructions
 - **Follows project rules**: All CLAUDE.md conventions (types, scopes, special cases)
 - **Never uses**: `git add -A`, `git add .`, `git commit -a` - always explicit file paths
-- **Secret scanning**: Runs `gitleaks stdin` on the staged diff itself in the cleanliness check, rather than relying on `.git/hooks/pre-commit` (which no-ops for non-interactive commits since it checks for a TTY)
+- **Secret scanning**: Runs `gitleaks stdin` on the group's diff itself in the cleanliness check, rather than relying on `.git/hooks/pre-commit` (which no-ops for non-interactive commits since it checks for a TTY)
 
 ## Usage
 

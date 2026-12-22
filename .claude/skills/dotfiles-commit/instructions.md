@@ -30,7 +30,7 @@ From this, identify:
 - Group files just because they're in the same directory
 
 **DO**:
-- Read the actual diff for EVERY changed file: `git diff <file>`
+- Read the actual diff for EVERY changed file: `git diff HEAD -- <file>` (plain `git diff` misses staged changes); read untracked files whole
 - Understand the SCOPE and NATURE of changes (is it a small fix or a complete rewrite?)
 - Look at line counts: 500+ lines changed often means major refactor/rewrite
 - Read enough of the diff to understand what actually happened
@@ -52,7 +52,7 @@ Use these patterns as guidance, but apply AI reasoning:
 ### AI Analysis Process
 
 For each changed file:
-1. Read the diff to understand WHAT changed
+1. Note its `git hash-object -- <file>` (`deleted` for a deleted file), then read the diff to understand WHAT changed
 2. Understand WHY it changed (new feature, bug fix, refactor, etc.)
 3. Look for relationships with other changed files:
    - Do they implement the same feature?
@@ -95,10 +95,18 @@ Before presenting a group, check it isn't half-finished. This catches mistakes b
 - `shellcheck` for touched shell scripts
 - `stylua --check` and `luacheck` (and `selene` if installed) for touched Lua
 
-**Scan for secrets directly** - after staging the group's files, run:
+**Scan for secrets directly** - run this per group, in one command. It stages into a temporary index, so
+the real one, which other sessions may be using, stays as it is:
 ```bash
-git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner --redact
+(
+  set -o pipefail
+  GIT_INDEX_FILE=$(mktemp -u); export GIT_INDEX_FILE
+  trap 'rm -f "$GIT_INDEX_FILE"' EXIT
+  git read-tree HEAD && git add -- <files> &&
+    git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner --redact --verbose
+); echo "exit: $?"
 ```
+Any non-zero exit is a finding, a failed scan included.
 Don't use `gitleaks protect --staged`: the `#enc` textconv makes `age` warn on stderr, which cuts
 the scan short while it still reports "no leaks" and exits 0.
 Don't rely on `.git/hooks/pre-commit` for this: that hook checks `[[ ! -t 0 ]]` and exits 0
@@ -106,7 +114,7 @@ whenever stdin isn't a TTY, which is always true when you run `git commit` throu
 call - it silently never scans. Run gitleaks yourself, every time, before every commit.
 Never pass `--no-verify` to skip the git hook as a workaround; it's irrelevant here since the
 hook never ran anyway. If gitleaks reports a leak, treat it as a hard stop, not a style nit:
-unstage the group and ask before doing anything else, even if the match looks like a
+ask before doing anything else, even if the match looks like a
 false positive.
 
 **If anything turns up**, stop before Phase 3 and ask:
@@ -185,12 +193,13 @@ AskUserQuestion({
       { label: "Commit", description: "Stage these files and create the commit" },
       { label: "Skip", description: "Skip this group and move to the next" },
       { label: "Show diff", description: "View the actual diff for these files" },
-      { label: "Chat", description: "Discuss or provide different instructions" },
       { label: "Quit", description: "Stop the commit workflow" }
     ]
   }]
 })
 ```
+
+Free text in the dialog is the **Chat** action below.
 
 **Important**: Your reasoning should be detailed enough that if the user disagrees, they understand your logic and can provide meaningful feedback.
 
@@ -198,16 +207,21 @@ AskUserQuestion({
 
 ### Commit Action
 
-1. Stage the exact files in the group (never `git add -A` or `git add .`)
-2. Create commit message following format:
+1. Hash the group's files again and compare with Phase 2. If one differs, don't commit: another session may
+   have edited it. Re-run Phase 2.5 on the group and present it again
+2. Stage the group's new files by explicit path (never `git add -A` or `git add .`)
+3. Create commit message following format:
    ```
    type(scope): subject
    
    [optional body]
    ```
-3. Execute: `git commit -m "$(cat <<'EOF' ... EOF)"`
-4. Confirm success
-5. Move to next group
+4. Commit by path, so files another session has staged stay out:
+   `git commit -m "$(cat <<'EOF' ... EOF)" -- <files>`. When one file's changes are split over groups, that
+   would take the whole file: apply the trimmed patch with `git apply --cached` and commit without paths,
+   only when `git diff --cached --name-only` lists nothing outside the group
+5. Confirm `git show --stat HEAD` lists exactly the group's files
+6. Move to next group
 
 ### Skip Action
 
@@ -219,16 +233,16 @@ AskUserQuestion({
 
 When user selects "Show diff":
 
-1. Run `git diff <file>` for each file in the group
+1. Run `git diff HEAD -- <file>` for each file in the group
 2. Display the diff output (showing actual line changes)
 3. After showing the diff, present the same group again with AskUserQuestion
-4. User can now make an informed decision (Commit/Skip/Chat/Quit)
+4. User can now make an informed decision (Commit/Skip/Quit, or free text)
 
 **Purpose**: Lets the user review the actual code changes before deciding whether to commit the group.
 
 ### Chat Action
 
-When user selects "Chat":
+When the user types free text instead of picking an option:
 
 1. The user will provide feedback, questions, or instructions in natural language
 2. They might:
@@ -321,7 +335,7 @@ pkg(git): add gitleaks for secret scanning
 ## Safety Checks
 
 Before committing:
-1. **Never commit secrets** - run `git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner --redact` yourself in Phase 2.5; the `.git/hooks/pre-commit` hook does not run for non-interactive commits (see Phase 2.5)
+1. **Never commit secrets** - run the Phase 2.5 gitleaks scan yourself; the `.git/hooks/pre-commit` hook does not run for non-interactive commits (see Phase 2.5)
 2. **Never commit generated files with real work** - they get separate commits
 3. **Never use broad staging** - always explicit paths
 4. **Verify scope matches** - scope should be the actual source directory name
