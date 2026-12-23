@@ -110,7 +110,7 @@ case $profile in
   *) profile_color=$yellow ;;
 esac
 
-# Personal shares one config dir across cswap accounts: show the active one's
+# Personal shares one config dir across ccswap accounts: show the active one's
 # alias (else the email's local part). Falls back to "personal" on any failure.
 label=$profile
 if [[ $profile == personal ]]; then

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Waybar module: the active claude-swap (cswap) account with its 5h and 7d usage.
-# Click picks another account, right-click rotates to the next.
+# Waybar module: the active Claude account (ccswap) with its 5h and 7d usage.
+# Click picks another Claude or Codex account, right-click rotates to the next Claude one.
 set -uo pipefail
 
 # Waybar runs as a systemd user service, which lacks the shell's profile.d env
@@ -18,12 +18,14 @@ hide() {
   exit 0
 }
 
-command -v cswap &>/dev/null || hide
+command -v ccswap &>/dev/null || hide
 command -v jq &>/dev/null || hide
 
-# `<num>\t<label>\t<active>` per account; label is the alias, else the email's local part
+# `<Provider> <num>  <label>  ●` per account; label is the alias, else the email's local part
 accounts() {
-  cswap list --json 2>/dev/null | jq -r '.accounts[] | [.number, (.alias // (.email | split("@")[0])), .active] | @tsv'
+  ccswap list --json 2>/dev/null | jq -r '
+    ({Claude: .claude, Codex: .codex} | to_entries[]) as $p | $p.value.accounts[]?
+    | "\($p.key) \(.number)  \(.alias // (.email | split("@")[0]))\(if .active then "  ●" else "" end)"'
 }
 
 switch_done() { pkill -SIGRTMIN+12 waybar; exit 0; }
@@ -33,20 +35,26 @@ if [[ ${1:-} == pick ]]; then
   # The theme centres the window; shift it under the cursor (the click on the module)
   xoff=$(hyprctl monitors -j | jq -r --argjson cx "$(hyprctl cursorpos -j | jq .x)" \
     '.[] | select(.focused) | ($cx - .x - .width / .scale / 2) | round') || xoff=0
-  chosen=$(accounts | awk -F'\t' '{print $1 "  " $2 ($3 == "true" ? "  ●" : "")}' |
-    rofi -dmenu -i -no-custom -theme "$HOME/.config/rofi/cswap.rasi" -theme-str "window { x-offset: ${xoff:-0}px; }" \
-      -click-to-exit -p cswap) || exit 0
-  [[ -n $chosen ]] && { cswap switch "${chosen%% *}" >/dev/null 2>&1 || notify-send -a cswap -u critical "cswap" "Switch failed"; }
+  chosen=$(accounts |
+    rofi -dmenu -i -no-custom -no-fixed-num-lines -theme "$HOME/.config/rofi/ccswap.rasi" -theme-str "window { x-offset: ${xoff:-0}px; }" \
+      -click-to-exit -p ccswap) || exit 0
+  [[ -n $chosen ]] || exit 0
+  read -r provider num _ <<<"$chosen"
+  if ! ccswap "${provider,,}" switch "$num" >/dev/null 2>&1; then
+    notify-send -a ccswap -u critical "ccswap" "Switch failed"
+  elif [[ $provider == Codex ]]; then
+    notify-send -a ccswap "ccswap" "Codex account switched: restart running Codex sessions"
+  fi
   switch_done
 fi
 
 # `_waybar_claude rotate`: next account.
 if [[ ${1:-} == rotate ]]; then
-  cswap switch >/dev/null 2>&1 || notify-send -a cswap -u critical "cswap" "Switch failed"
+  ccswap switch >/dev/null 2>&1 || notify-send -a ccswap -u critical "ccswap" "Switch failed"
   switch_done
 fi
 
-# ANSI SGR (1 bold, 2 dim, 38;5;N colour, 0 reset) to Pango spans; other codes are dropped
+# ANSI SGR (1 bold, 2 dim, 31-33 and 38;5;N colour, 0 reset) to Pango spans; other codes are dropped
 ansi2pango() {
   sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' | awk '
     function hex(n,  t, v, r, g, b) {
@@ -63,22 +71,53 @@ ansi2pango() {
         if (code == "" || code == "0") close_all()
         else if (code == "1") { out = out "<span weight=\"bold\">"; open++ }
         else if (code == "2") { out = out "<span alpha=\"60%\">"; open++ }
+        else if (code == "31") { out = out "<span color=\"#{{ .Vars.color.red.base }}\">"; open++ }
+        else if (code == "32") { out = out "<span color=\"#{{ .Vars.color.green.bright }}\">"; open++ }
+        else if (code == "33") { out = out "<span color=\"#{{ .Vars.color.yellow.base }}\">"; open++ }
         else if (code ~ /^38;5;[0-9]+$/) { split(code, a, ";"); out = out "<span color=\"" hex(a[3]) "\">"; open++ }
       }
       out = out s; close_all(); print out
     }'
 }
 
-json=$(cswap list --json 2>/dev/null) && [[ -n $json ]] || hide
+# Codex accounts with their usage in the layout of `ccswap list`, which prints none for Codex
+codex_usage() {
+  jq -r '
+    def sgr(c): "\u001b[\(c)m\(.)\u001b[0m";
+    .codex.accounts // [] | select(length > 0)
+    | "", ("Codex:" | sgr("1")),
+      (.[] | "  \(.number): \(.email) [\(.label)]\(if .active then " " + ("(active)" | sgr("1")) else "" end)",
+        (if .windows == [] then "usage: \(.usageError // .usageStatus)" else
+          .windowsSource as $src | .windows[]
+          | "\(.label): \(if .pct then .pct | round else "?" end)%"
+            + (if .clock then "   resets \(.clock)  in \(.countdown)" else "" end)
+            + (if $src == "lastGood" then "  (old)" else "" end)
+        end | "     " + sgr("38;5;250")))' <<<"$json"
+}
+
+# Exits 1 when any one provider fails, with the others still listed
+json=$(ccswap list --json 2>/dev/null)
+jq -e 'any(.claude.accounts[]; .active)' <<<"$json" &>/dev/null || hide
+
+# `list` only reads saved Codex usage: fetch it in the background, at most every 3 minutes
+stamp=${XDG_RUNTIME_DIR:-/tmp}/waybar_claude_codex
+if jq -e '.codex.accounts | length > 0' <<<"$json" &>/dev/null && [[ -z $(find "$stamp" -mmin -3 2>/dev/null) ]]; then
+  touch "$stamp"
+  ccswap codex usage &>/dev/null &
+fi
+
 # The update notice goes to stderr today; drop it from stdout too in case that changes
-tooltip=$(FORCE_COLOR=1 cswap list 2>/dev/null | grep -v 'newer version of claude-swap' | ansi2pango)
+tooltip=$({
+  FORCE_COLOR=1 ccswap list --provider claude 2>/dev/null | grep -v 'newer version of ccswap'
+  codex_usage
+} | ansi2pango)
 
 jq -c --arg icon "$ICON" --arg tooltip "$tooltip" --argjson colors "$COLORS" --argjson glyphs "$GLYPHS" '
   def bar: . as $p
     | [range(1; 6) | $glyphs[if $p >= . * 20 - 10 then "full" else "empty" end][if . == 1 then 0 elif . == 5 then 2 else 1 end]]
     | join("")
     | "<span color=\"\($colors[[($p / 12.5 | floor), 7] | min])\">\(.)</span>";
-  (.accounts[] | select(.active)) as $a
+  (.claude.accounts[] | select(.active)) as $a
   | [["5h", "fiveHour"], ["7d", "sevenDay"]]
   | map(. as [$l, $k] | $a.usage[$k] | select(. != null) | (.pct | round) as $p | "\($l) \($p | bar) \($p)%")
   | {

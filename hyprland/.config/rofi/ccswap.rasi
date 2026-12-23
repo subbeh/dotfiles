@@ -7,5 +7,5 @@ window {
 }
 
 listview {
-    lines:      2;
+    lines:      8;
 }
