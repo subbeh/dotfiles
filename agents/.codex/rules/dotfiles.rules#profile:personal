@@ -1,0 +1,30 @@
+# Codex counterpart of the permissions in Claude's settings.json. Codex saves its own approvals in default.rules.
+# "allow" runs a command outside the sandbox without review, so only list what the sandbox blocks.
+
+# Network and D-Bus or Hyprland sockets
+prefix_rule(pattern=[["curl", "dig", "nslookup", "systemctl"]])
+prefix_rule(pattern=["gh", "issue", ["list", "view"]])
+prefix_rule(pattern=["gh", "pr", "list"])
+prefix_rule(pattern=["gh", "run", ["list", "view"]])
+prefix_rule(pattern=["hyprctl", ["monitors", "workspaces"]])
+
+# Every command in a pipeline needs a match, so allow the usual filters too
+prefix_rule(pattern=[["cat", "echo", "grep", "head", "ls"]])
+
+prefix_rule(pattern=["git", "reset", "--hard"], decision="prompt", justification="Discards uncommitted work")
+prefix_rule(pattern=["git", "clean"], decision="prompt", justification="Deletes untracked files")
+
+prefix_rule(
+    pattern=["mate", "apply"],
+    decision="forbidden",
+    justification="The user always runs mate apply; use mate status or mate diff",
+    match=["mate apply", "mate apply --force"],
+    not_match=["mate status"],
+)
+prefix_rule(
+    pattern=["git", "push", ["--force", "-f"]],
+    decision="forbidden",
+    justification="Never force-push",
+    match=["git push --force origin main", "git push -f"],
+    not_match=["git push origin main"],
+)
