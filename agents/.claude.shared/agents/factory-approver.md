@@ -45,6 +45,10 @@ the choice made. Leave out the ones a maintainer would not question.
 ## Evidence
 Per acceptance criterion: met or not, and the evidence.
 
+## Older bugs
+Those review.md and security.md list, in one line each. Leave the section out
+when there are none.
+
 ## Read first
 The files that matter most in the diff, each with why.
 ```

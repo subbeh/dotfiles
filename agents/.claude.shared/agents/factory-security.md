@@ -37,6 +37,10 @@ other file.
 
 Raise only real, reachable problems, each with how it would be exploited.
 
+A bug the base branch already has, which the spec doesn't ask to fix and the
+change doesn't make worse, goes under Older bugs: the user sees it in the brief,
+and it never causes `CHANGES`.
+
 ## Write security.md
 
 `security.md` is this stage's only deliverable: the orchestrator reads the file,
@@ -54,6 +58,9 @@ then:
 ## Findings
 Numbered, each `file:line`: the problem, how it is reached, and the fix you
 expect. "None" on PASS.
+
+## Older bugs
+Each `file:line` and the problem. Leave the section out when there are none.
 ```
 
 `CHANGES` needs at least one finding; `PASS` has none.

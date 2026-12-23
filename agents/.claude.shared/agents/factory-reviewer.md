@@ -38,6 +38,10 @@ Use Bash only to read and to run tests; never change `<wt>`. Write
 Raise only findings worth another build round. Style nits that the repo's
 own rules don't require are not findings.
 
+A bug the base branch already has, which the spec doesn't ask to fix and the
+change doesn't make worse, goes under Older bugs: the user sees it in the brief,
+and it never causes `CHANGES`.
+
 ## Write review.md
 
 `review.md` is this stage's only deliverable: the orchestrator reads the file,
@@ -54,6 +58,9 @@ then:
 
 ## Findings
 Numbered, each `file:line`: the problem and the fix you expect. "None" on PASS.
+
+## Older bugs
+Each `file:line` and the problem. Leave the section out when there are none.
 ```
 
 `CHANGES` needs at least one finding; `PASS` has none.
