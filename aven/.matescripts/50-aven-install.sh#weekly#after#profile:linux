@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# description: Install/update Aven (Linux)
+# description: Sync the subbeh/aven fork with upstream, then build and install it (Linux)
 
 set -euo pipefail
 
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-  sed -n '2,4s/^# //p' "$0"
+  sed -n '2s/^# //p' "$0"
   exit 0
 fi
 if [[ $# != 0 ]]; then
@@ -13,66 +13,51 @@ if [[ $# != 0 ]]; then
 fi
 
 if [[ $(uname -s) != Linux ]]; then
-  echo 'This script installs Linux releases only.' >&2
+  echo 'This script installs Aven on Linux only.' >&2
   exit 1
 fi
-case "$(uname -m)" in
-x86_64) arch=amd64 ;;
-aarch64) arch=arm64 ;;
-*)
-  echo "Unsupported architecture: $(uname -m)" >&2
-  exit 1
-  ;;
-esac
 
-for tool in curl tar sha256sum mktemp chmod mkdir mv rm; do
+for tool in gh git cargo cc; do
   if ! command -v "$tool" >/dev/null 2>&1; then
-    echo "Missing $tool. On Arch Linux, install dependencies with: sudo pacman -S --needed curl tar coreutils" >&2
+    echo "Missing $tool. On Arch Linux, install dependencies with: sudo pacman -S --needed github-cli git rust base-devel" >&2
     exit 1
   fi
 done
 
+fork=subbeh/aven
 install_dir=${AVEN_INSTALL_DIR:-"$HOME/.local/bin"}
-archive="aven-linux-$arch.tar.gz"
-checksum="aven-linux-$arch.sha256"
-base_url=https://github.com/raine/aven/releases/latest/download
-tmp_dir=$(mktemp -d)
+# Kept between runs, so only changed code is recompiled.
+src=${XDG_CACHE_HOME:-"$HOME/.cache"}/aven-build
 staged_binary=''
 cleanup() {
-  rm -rf -- "$tmp_dir"
   if [[ -n $staged_binary ]]; then
     rm -f -- "$staged_binary"
   fi
 }
 trap cleanup EXIT
 
-echo "Downloading the latest Aven release for Linux/$arch..."
-for asset in "$archive" "$checksum"; do
-  curl --fail --location --silent --show-error --retry 3 \
-    --connect-timeout 10 --max-time 120 \
-    "$base_url/$asset" --output "$tmp_dir/$asset"
-done
-
-# Check the expected archive, regardless of the filename in the checksum file.
-read -r expected_hash _ <"$tmp_dir/$checksum"
-[[ $expected_hash =~ ^[[:xdigit:]]{64}$ ]] || {
-  echo 'Invalid release checksum.' >&2
-  exit 1
-}
-if ! (cd "$tmp_dir" && printf '%s  %s\n' "$expected_hash" "$archive" | sha256sum --check --status); then
-  echo 'Release checksum verification failed; existing installation left untouched.' >&2
+echo "Merging upstream into $fork..."
+if ! gh api --method POST "repos/$fork/merge-upstream" -f branch=main --jq .message; then
+  echo "Could not sync $fork with upstream; existing installation left untouched. Resolve a conflict by merging raine/aven main into the fork's main." >&2
   exit 1
 fi
 
+[[ -d $src/.git ]] || git init --quiet "$src"
+git -C "$src" fetch --quiet --depth 1 "https://github.com/$fork.git" main
+git -C "$src" reset --quiet --hard FETCH_HEAD
+commit=$(git -C "$src" rev-parse --short HEAD)
+
+echo "Building Aven from $fork@$commit..."
+(cd "$src" && SQLX_OFFLINE=true cargo build --release --locked --package aven --target-dir target)
+
 mkdir -p -- "$install_dir"
 staged_binary=$(mktemp "$install_dir/.aven.XXXXXXXX")
-tar -xOzf "$tmp_dir/$archive" aven >"$staged_binary"
-chmod 0755 "$staged_binary"
+install -m 0755 "$src/target/release/aven" "$staged_binary"
 "$staged_binary" --version
 # Rename on the same filesystem so an existing/running binary is replaced safely.
 mv -fT -- "$staged_binary" "$install_dir/aven"
 staged_binary=''
-echo "Installed $install_dir/aven. Run this script again to update."
+echo "Installed $install_dir/aven from $fork@$commit. Run this script again to update."
 
 if [[ :$PATH: != *":$install_dir:"* ]]; then
   # shellcheck disable=SC2016 # Print a literal $PATH for the shell profile.
