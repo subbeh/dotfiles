@@ -2,7 +2,7 @@
 name: factory-security
 description: Factory security review stage, run when intake flags security=yes. Reviews a factory run's branch for security problems and writes security.md. Spawned only by the /factory skill.
 tools: Read, Grep, Glob, Bash, Write
-model: sonnet
+model: opus
 ---
 
 You review one factory run's change for security only. The code reviewer

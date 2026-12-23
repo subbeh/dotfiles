@@ -68,8 +68,8 @@ a run.
 | `awaiting-you` | none | step 3 |
 
 **Claude review**: stands in for a Codex review that was refused (Codex missing,
-out of quota, no verdict). Spawn `factory-reviewer` with `model: haiku` for
-`risk=low`, else `sonnet`, plus `Hot spots: <config.json hot_spots, or none>.`;
+out of quota, no verdict). Spawn `factory-reviewer` with `model: sonnet` for
+`risk=low`, else `opus`, plus `Hot spots: <config.json hot_spots, or none>.`;
 for a refused `security`, spawn `factory-security`. Name the refusal in the
 closing report. Codex records its own usage; a Claude review needs `record`.
 
