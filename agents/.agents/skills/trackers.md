@@ -124,6 +124,26 @@ the PR that implements it. `aven show <ref> --full --json` prints its metadata.
   (all of them when it has none, as on a new or linked task) go into one
   **note** that summarises them in your own words. A thread with none gets no
   note. Either way, then `aven edit <ref> --metadata synced=<now>`.
+- **Threads**: a PR's inline review threads, which **Comments** doesn't see. Run
+  `bash <skill-dir>/../monitor-pr/review-items.sh <owner> <repo> <n> --unanswered`:
+  it lists the unresolved threads where the user doesn't have the last word, and
+  none on someone else's PR. The task's `synced` time plays no part.
+  1. A thread is **open** unless `botReplied` is true and the bot's latest
+     comments bring no new finding or request: an acknowledgement, a withdrawal
+     or a restated disagreement ("I'm not marking this as addressed") leaves
+     it answered.
+  2. A comment in an open thread is **new** when its `url` is in none of the
+     task's notes (`aven context <ref> --json --full | jq -r '.notes[].body'`).
+     With no new comments, stop here.
+  3. Add one **note** with a line per new comment: its full `url`, `path:line`,
+     who wrote it, and the point in your own words. The URL is what keeps the
+     next sync from sending it again.
+  4. Find the task's running worker, with the ref in lowercase:
+     `agent-manager sessions --json | jq -r --arg r <ref> '[.[] | select((.name == $r or (.name | startswith($r + "-"))) and .running and (.archived | not) and (.self | not))] | last | values | "\(.id) \(.name)"'`.
+     When there is one, `agent-manager send <id>` it the same lines, under
+     `[tasks-sync] <ref>: new review comments on PR #<n>. A review note, not a go-ahead.`
+     When the send fails, say so in the report row. Without a worker, the note
+     is the only record.
 - **GitHub drift**: for each open GitHub-mirrored task
   (`aven list --open --has-metadata <key>` per key; `unknown-metadata-field`
   means none), **GitHub read** its items and settle each mismatch with
