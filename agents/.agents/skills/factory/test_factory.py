@@ -146,6 +146,35 @@ class FactoryTest(unittest.TestCase):
             (st["state"], st["round"], st["escalated"]), ("awaiting-you", 3, True)
         )
 
+    def test_codex_review_needs_a_verdict_to_become_the_stage_file(self):
+        agents, bin_ = self.dir / "agents", self.dir / "bin"
+        agents.mkdir()
+        bin_.mkdir()
+        (agents / "factory-reviewer.md").write_text("---\nname: x\n---\nROLE\n")
+        (bin_ / "codex").write_text(
+            '#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\n'
+            'cat >"$FACTORY_DIR/prompt"; printf "$REPLY_TEXT" >"$2"\n'
+            """echo '{"type":"turn.completed","usage":{"input_tokens":100,"cached_input_tokens":90,"output_tokens":5}}'\n"""
+        )
+        (bin_ / "codex").chmod(0o755)
+        env = {"PATH": f"{bin_}:{os.environ['PATH']}", "REPLY_TEXT": "Looks fine\\n"}
+        self.run_in("review")
+        with (
+            unittest.mock.patch.object(factory, "AGENTS", agents),
+            unittest.mock.patch.dict(os.environ, env),
+        ):
+            code, err = self.cli("review", "DME-1", "review")
+            self.assertEqual(code, 1)
+            self.assertIn("without a verdict", err)
+            self.assertFalse((self.dir / "DME-1" / "review.md").exists())
+            os.environ["REPLY_TEXT"] = "VERDICT: PASS\\n"
+            self.assertEqual(self.cli("review", "DME-1", "review"), (0, ""))
+        self.assertTrue((self.dir / "prompt").read_text().startswith("ROLE\n"))
+        self.assertEqual(
+            (self.dir / "DME-1" / "review.md").read_text(), "VERDICT: PASS\n"
+        )
+        self.assertEqual(factory.load("DME-1")["usage"]["review"]["tokens"], 15)
+
     def test_bug_repro_must_fail_at_base_and_pass_at_head(self):
         self.run_in("check", kind="bug", repro="test -f fixed")
         self.assertEqual(self.cli("check", "DME-1")[0], 0)

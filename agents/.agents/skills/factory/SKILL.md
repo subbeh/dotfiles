@@ -63,9 +63,15 @@ a run.
 | `spec` | `factory-spec`, plus `<protected>` | `<fx> advance <ref> build` |
 | `build` | `factory-builder`, plus `Round: <round>.` and `<protected>` | `<fx> advance <ref> check` |
 | `check` | none | `<fx> check <ref>`: it moves the run itself |
-| `review` | `factory-reviewer` with `model: haiku` for `risk=low`, else `sonnet`, plus `Hot spots: <config.json hot_spots, or none>.`; with `security: true`, `factory-security` at the same time | once both are back: any `VERDICT: CHANGES` → `<fx> advance <ref> build`, else `approve` |
+| `review` | none: Codex reviews. Run `<fx> review <ref> review` as a background command; with `security: true`, `<fx> review <ref> security` at the same time. When one is refused, see **Claude review** | once every review is back: any `VERDICT: CHANGES` → `<fx> advance <ref> build`, else `approve` |
 | `approve` | `factory-approver` | `<fx> advance <ref> awaiting-you` |
 | `awaiting-you` | none | step 3 |
+
+**Claude review**: stands in for a Codex review that was refused (Codex missing,
+out of quota, no verdict). Spawn `factory-reviewer` with `model: haiku` for
+`risk=low`, else `sonnet`, plus `Hot spots: <config.json hot_spots, or none>.`;
+for a refused `security`, spawn `factory-security`. Name the refusal in the
+closing report. Codex records its own usage; a Claude review needs `record`.
 
 After each move, take the run's new state through this step again. When
 **Then** is refused for another reason, spawn the stage's agent once more
@@ -109,7 +115,7 @@ Act on the answer:
 
 After every move that ends or parks a run, run `<fx> queue` again and start
 its `new` lines; its `resume` lines are runs already in hand. Between completions, wait for the next notice. Done when no
-stage agent is running, every `awaiting-you` run has its answer, and `queue`
+stage agent or review is running, every `awaiting-you` run has its answer, and `queue`
 prints no `new` line.
 
 Then print `<fx> status`, and name each run that ended this session with its

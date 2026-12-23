@@ -34,6 +34,9 @@ OWNED = {
     "awaiting-you": "approve, refine or decline",
     "pr-open": "sweep",
 }
+# The agent definitions beside the deployed skill, which Codex reviews reuse as its instructions.
+AGENTS = Path(__file__).absolute().parents[2] / "agents"
+REVIEWERS = {"review": "factory-reviewer", "security": "factory-security"}
 ACCEPT = r"VERDICT: ACCEPT risk=(low|medium|high) kind=(feature|bug) security=(yes|no)"
 
 
@@ -430,6 +433,58 @@ def cmd_check(ref):
         back_to_build(st, f"checks fail: {why}")
 
 
+def cmd_review(ref, stage):
+    """Have Codex review the run, write the stage file from its reply, and record its usage."""
+    st = load(ref)
+    if st["state"] != "review":
+        raise Refuse(f"the run is in {st['state']}, not review")
+    d, name = run_dir(ref), f"{stage}.md"
+    agent = AGENTS / f"{REVIEWERS[stage]}.md"
+    if not agent.is_file():
+        raise Refuse(f"{agent} is missing")
+    role = agent.read_text().split("---\n", 2)[2]
+    hot = ", ".join(config().get("hot_spots", [])) or "none"
+    prompt = (
+        f"{role}\n## This run\n\nRun folder: {d}. Worktree: {st['worktree']}. "
+        f"Base: {st['base']}. Hot spots: {hot}.\n\n"
+        f"Your sandbox is read-only, so your final reply becomes {name}: reply with the "
+        "file's full text from line 1, and nothing else. Read tests instead of running "
+        "them; checks.md has their result.\n"
+    )
+    out = d / f"{name}.tmp"
+    out.unlink(missing_ok=True)
+    # The user's config is left out: its MCP servers run outside the sandbox.
+    effort = "medium" if st["risk"] == "low" else "high"
+    cmd = ["codex", "exec", "--ignore-user-config", "--ephemeral", "--json"]
+    cmd += ["-s", "read-only", "-c", 'approval_policy="never"']
+    cmd += ["-c", f'model_reasoning_effort="{effort}"', "-C", st["worktree"]]
+    start = time.monotonic()
+    try:
+        r = subprocess.run(
+            [*cmd, "-o", str(out), "-"],
+            input=prompt,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=1800,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Refuse(f"codex did not run: {e}") from e
+    text = out.read_text() if out.is_file() else ""
+    if r.returncode or not re.match(r"VERDICT: (PASS|CHANGES)\n", text):
+        tail = "\n".join((r.stdout + r.stderr).splitlines()[-5:])
+        raise Refuse(f"codex exited {r.returncode} without a verdict:\n{tail}")
+    out.replace(d / name)
+    # Cached input is re-read on every turn; counting it would dwarf the Claude stages.
+    tokens = 0
+    for line in r.stdout.splitlines():
+        if '"turn.completed"' in line:
+            u = json.loads(line)["usage"]
+            tokens += u["input_tokens"] - u["cached_input_tokens"] + u["output_tokens"]
+    cmd_record(ref, stage, tokens, int((time.monotonic() - start) * 1000))
+    print(f"{ref}: {name}: {text.splitlines()[0]}")
+
+
 def awaiting(ref):
     st = load(ref)
     if st["state"] != "awaiting-you":
@@ -594,6 +649,9 @@ def main(argv=None):
     sub.add_parser(
         "check", help="run the check stage; on to review or back to build"
     ).add_argument("ref")
+    a = sub.add_parser("review", help="have Codex write review.md or security.md")
+    a.add_argument("ref")
+    a.add_argument("stage", choices=REVIEWERS)
     a = sub.add_parser("record", help="add a stage's usage")
     a.add_argument("ref")
     a.add_argument("stage")
