@@ -187,6 +187,22 @@ class FactoryTest(unittest.TestCase):
         self.assertEqual(self.cli("check", "DME-1")[0], 0)
         self.assertEqual(factory.load("DME-1")["state"], "review")
 
+    def test_approve_merges_a_moved_base_when_git_only_fast_forwards(self):
+        for key, value in {
+            "user.name": "t",
+            "user.email": "t@t",
+            "commit.gpgsign": "false",
+            "merge.ff": "only",
+            "remote.origin.url": str(self.repo),
+            "remote.origin.fetch": "+refs/heads/*:refs/remotes/origin/*",
+        }.items():
+            git(self.repo, "config", key, value)
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "newer base")
+        self.run_in("awaiting-you")
+        self.write("pr.md", "title\n\nbody\n")
+        self.checks(1)  # stops before the push
+        self.assertIn("checks fail after merging", self.cli("approve", "DME-1")[1])
+
     def test_init_enables_only_when_checks_pass_on_base(self):
         self.checks(1)
         with unittest.mock.patch.object(factory, "main_checkout", lambda: self.repo):

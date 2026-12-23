@@ -500,7 +500,7 @@ def cmd_approve(ref, draft):
     wt, base = st["worktree"], st["base"]
     git(wt, "fetch", "origin", base)
     if sh(
-        ["git", "merge", "--no-edit", f"origin/{base}"], cwd=wt, check=False
+        ["git", "merge", "--ff", "--no-edit", f"origin/{base}"], cwd=wt, check=False
     ).returncode:
         sh(["git", "merge", "--abort"], cwd=wt, check=False)
         raise Refuse(f"merging origin/{base} conflicts; refine the run to resolve it")
