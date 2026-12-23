@@ -108,9 +108,10 @@ fi
 
 # The update notice goes to stderr today; drop it from stdout too in case that changes
 tooltip=$({
-  FORCE_COLOR=1 ccswap list --provider claude 2>/dev/null | grep -v 'newer version of ccswap'
+  FORCE_COLOR=1 ccswap list --provider claude 2>/dev/null | grep -v 'newer version of ccswap' |
+    sed '/Running instances:/,$d' # one line per session dir, which buries the Codex accounts
   codex_usage
-} | ansi2pango)
+} | cat -s | ansi2pango)
 
 jq -c --arg icon "$ICON" --arg tooltip "$tooltip" --argjson colors "$COLORS" --argjson glyphs "$GLYPHS" '
   def bar: . as $p
