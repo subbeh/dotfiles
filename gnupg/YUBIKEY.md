@@ -27,14 +27,63 @@ stubs at that card. To do it by hand:
 gpg-connect-agent "scd serialno" "learn --force" /bye
 ```
 
+## Bitwarden needs a touch
+
+The `bw` wrapper keeps the CLI's session key gpg-encrypted in `$BW_KEYCHAIN` and
+decrypts it for each call. With the touch policy below, every read of the vault
+needs a touch, which then counts for 15 seconds. Signing and SSH need none.
+
+Limits:
+
+- A program already running as you can read the vault while a touch counts.
+- `bw` needs the card in this machine, so it doesn't work over SSH from elsewhere.
+- The age key and statemate's secrets cache stay readable without a touch. They
+  hold only the secrets the dotfiles use.
+
+The master password opens the vault without a card, for that shell only:
+
+```bash
+export BW_SESSION=$(bw unlock --raw)
+```
+
+### Turn it on
+
+1. On each of the four cards, set the policy. It asks for the admin PIN:
+
+   ```bash
+   gpgconf --kill scdaemon
+   ykman openpgp keys set-touch dec cached
+   ykman openpgp info   # decryption key: touch policy Cached
+   ```
+
+2. Replace the old session key, which running processes and a plaintext file
+   still hold. Do this in a shell that has the old key:
+
+   ```bash
+   old=$BW_SESSION; unset BW_SESSION
+   bw lock && bw unlock
+   BW_SESSION=$old bw status | jq -r .status   # locked: the old key is useless
+   bw status | jq -r .status                   # touch the card: unlocked
+   unset old; rm -f "$XDG_RUNTIME_DIR/bw-session"
+   ```
+
+3. Reboot, so that tmux and every shell drop the old key. On Linux, this must
+   then print 0:
+
+   ```bash
+   grep -lsz '^BW_SESSION=.' /proc/[0-9]*/environ | wc -l
+   ```
+
 ## Add a card
 
 Insert only the new card. Every secret comes from the Bitwarden item
 `gpg-yubikey`: attachments `D70DB41617DF61F1-{Certify,Subkeys}.key`, fields
 `certify-pass`, `gpg-admin-pin`, `gpg-user-pin` and `fido2-pin`. The commands
-below read them into shell variables without printing them.
+below read them into shell variables without printing them. The new card can't
+decrypt the saved Bitwarden session yet, so unlock with the master password.
 
 ```bash
+export BW_SESSION=$(bw unlock --raw)
 bwf() { bw get item gpg-yubikey | jq -r --arg n "$1" '.fields[] | select(.name == $n).value'; }
 bwa() { bw get attachment "D70DB41617DF61F1-$1.key" --itemid "$(bw get item gpg-yubikey | jq -r .id)" --raw; }
 CERTIFY_PASS=$(bwf certify-pass) ADMIN_PIN=$(bwf gpg-admin-pin) USER_PIN=$(bwf gpg-user-pin)
@@ -59,9 +108,8 @@ away. The keyring change isn't saved, so the real keyring is never touched.
 
 Select each subkey by key ID, not by index: here the index order is E, S, A.
 The throwaway keyring needs `scdaemon.conf` (`disable-ccid`) to reach the card
-through pcscd. Stop the real agent before each key, because shells that decrypt
-the Bitwarden session restart it and it grabs the card ("No such device",
-"Bad PIN").
+through pcscd. Stop the real agent before each key, because anything that uses
+gpg restarts it and it grabs the card ("No such device", "Bad PIN").
 
 ```bash
 REAL=$(gpgconf --list-dirs homedir)
@@ -86,13 +134,15 @@ rm -rf "$GNUPGHOME"; unset GNUPGHOME
 gpg-connect-agent "scd serialno" "learn --force" /bye   # point the real stubs at this card
 ```
 
-### 3. Verify GPG and SSH
+### 3. Set the touch policy and verify GPG and SSH
 
 ```bash
+gpgconf --kill scdaemon
+ykman openpgp keys set-touch dec cached -a "$ADMIN_PIN" -f
 gpg --card-status          # the three subkey fingerprints, no [none]
 gpg -K                      # ssb> on all three
 echo test | gpg --clearsign | gpg --verify                 # Good signature
-echo ok | gpg -e -r 0xD70DB41617DF61F1 | gpg -d           # ok
+echo ok | gpg -e -r 0xD70DB41617DF61F1 | gpg -d           # ok, after a touch
 ssh-add -L                  # shows the cardno: key
 ```
 
@@ -126,6 +176,7 @@ Do this before 2028-07-09. Renewing only extends the expiry on the public key,
 so the cards keep their keys.
 
 ```bash
+export BW_SESSION=$(bw unlock --raw)   # the throwaway keyring can't decrypt the saved session
 export GNUPGHOME=$(mktemp -d -p "$XDG_RUNTIME_DIR")
 bwa Certify | gpg --batch --import   # bwa from "Add a card"
 gpg --pinentry-mode loopback --passphrase "$(bwf certify-pass)" --quick-set-expire FFAAC926BF6D09A02DB3345FD70DB41617DF61F1 2y '*'

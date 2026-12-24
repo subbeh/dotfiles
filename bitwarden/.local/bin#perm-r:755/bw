@@ -1,26 +1,65 @@
 #!/usr/bin/env bash
+# Bitwarden CLI, with its session key kept gpg-encrypted: every read of the vault needs the YubiKey.
 
 set -euo pipefail
 
 _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _real_bw=$(PATH="${PATH//$_self_dir:/}" command -v bw)
+_keychain="${BW_KEYCHAIN:-}"
 
 bw_unlock() {
   local bw_key
   # A failed unlock must not overwrite the cached session with an empty one.
   bw_key=$("$_real_bw" unlock --raw "$@") && [ -n "$bw_key" ] || return 1
-  echo "$bw_key" | gpg --yes --encrypt --recipient "${BW_GPGKEY}" -o "${BW_KEYCHAIN}" &&
-    chmod 600 "${BW_KEYCHAIN}"
-  printf '%s' "$bw_key" >"${XDG_RUNTIME_DIR}/bw-session"
-  chmod 600 "${XDG_RUNTIME_DIR}/bw-session"
+  [[ " $* " != *" --raw "* ]] || echo "$bw_key"
+  if echo "$bw_key" | gpg --yes --encrypt --recipient "${BW_GPGKEY}" -o "$_keychain"; then
+    chmod 600 "$_keychain"
+  else
+    echo "bw: could not save the session key" >&2
+  fi
 }
 
-case "$1" in
-unlock)
-  shift && bw_unlock "$@"
-  pkill -USR2 -u "$USER" zsh || true
-  ;;
+notify_touch() {
+  local message="Touch the YubiKey to read the vault"
+  if command -v notify-send; then
+    notify-send -a bitwarden -t 15000 Bitwarden "$message"
+  else
+    osascript -e "display notification \"$message\" with title \"Bitwarden\""
+  fi
+}
+
+session_key() {
+  local key="" timeout notifier
+  timeout=$(command -v timeout || command -v gtimeout)
+  # A decrypt that is still running after this delay is waiting for a touch.
+  (sleep 1.5 && notify_touch) </dev/null &>/dev/null &
+  notifier=$!
+  disown
+  key=$("$timeout" 30 gpg --batch --quiet --decrypt "$_keychain") || true
+  kill "$notifier" 2>/dev/null || true
+  if [[ -z "$key" ]]; then
+    echo "bw: no session key: the YubiKey is missing or was not touched in time" >&2
+    return 1
+  fi
+  echo "$key"
+}
+
+if [[ "${1:-}" == unlock && " $* " != *" --check "* && " $* " != *" --help "* ]]; then
+  shift
+  bw_unlock "$@"
+  exit
+fi
+
+case "${1:-}" in
+lock | logout) rm -f "$_keychain" ;;
+"" | login | config | completion | encode | generate | help | update | --help | -h | --version | -v) ;;
 *)
-  "$_real_bw" "$@"
+  # A preset key wins: its owner unlocked the vault with the master password.
+  if [[ -z "${BW_SESSION:-}" && -f "$_keychain" ]]; then
+    BW_SESSION=$(session_key)
+    export BW_SESSION
+  fi
   ;;
 esac
+
+exec "$_real_bw" "$@"

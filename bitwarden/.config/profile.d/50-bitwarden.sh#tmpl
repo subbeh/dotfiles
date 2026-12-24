@@ -5,10 +5,3 @@ export RBW_PROFILE="${RBW_PROFILE:-home}"
 export BITWARDENCLI_APPDATA_DIR="${BITWARDENCLI_APPDATA_DIR:-"$HOME/.local/share/bitwardencli"}"
 export BW_GPGKEY="{{ index .Vars.gpgKeys 0 }}"
 export BW_KEYCHAIN="${BITWARDENCLI_APPDATA_DIR}/.bitwarden-session.keychain"
-
-if [ -f "$BW_KEYCHAIN" ]; then
-  # timeout: a wedged scdaemon (e.g. after a YubiKey hotplug) would hang every new shell
-  BW_SESSION="$({{ if eq .OS "darwin" }}gtimeout{{ else }}timeout{{ end }} 5 gpg --batch --pinentry-mode cancel --decrypt "$BW_KEYCHAIN" 2>/dev/null)" ||
-    BW_SESSION="$(cat "${XDG_RUNTIME_DIR}/bw-session" 2>/dev/null)" || true
-  export BW_SESSION
-fi

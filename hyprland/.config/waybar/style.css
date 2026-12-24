@@ -214,10 +214,6 @@ window#waybar.bottom :first-child {
   color: @green;
 }
 
-#custom-bitwarden.unknown {
-  color: @red;
-}
-
 #custom-gpg {
   padding: 0 5px;
 }
