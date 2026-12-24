@@ -10,8 +10,8 @@ model: opus
 Turns every **inbox** task into one `/tasks-pickup` can start cold. Runs on aven
 and aven + Jira: the other trackers have no inbox. Follow **Finding the
 tracker** in [`../trackers.md`](../trackers.md); the commands behind each
-**operation** below are in its aven section, and in its aven + Jira section
-when that tracker applies.
+**operation** below are in its aven section, and in
+[`../trackers-jira.md`](../trackers-jira.md) on aven + Jira.
 
 ## 1. Load the inbox
 

@@ -2,7 +2,7 @@
 # Sourced by tasks-report.sh and tasks-board.sh: the aven workspace and the
 # owner lookup.
 
-# aven + Jira repos keep their tasks in the work workspace (see trackers.md).
+# aven + Jira repos keep their tasks in the work workspace (see trackers-jira.md).
 ws=
 if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
   grep -q '^## Local orchestration: aven' "$(dirname "$common")/docs/agents/issue-tracker.md" 2>/dev/null; then

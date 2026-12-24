@@ -80,7 +80,7 @@ Jira, read that file and run its availability check. Then ask "Nighthawk fix
 option and give its setup note. On Nighthawk, in place of **Next**:
 
 1. A local task with no `jira` key gets one first: **Ticket** in
-   `../trackers.md`.
+   `../trackers-jira.md`.
 2. Launch through the `vector-nighthawk:cli` skill:
    `jx nighthawk fix <KEY> --repo <repo> -o json` (`--repos` per repo when the
    task spans several), with the task's scope and acceptance criteria in
