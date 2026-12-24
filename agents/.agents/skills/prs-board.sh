@@ -7,11 +7,13 @@
 # reviewed the current head), mergeable=unknown (GitHub hadn't worked it out)
 # only when they apply, and title. Header: repo, open (PRs looked at), ready, and per
 # reason the PRs left out, as <count>(<numbers>); one PR can have several
-# reasons. ci_missing: nothing but CodeRabbit reported, or a workflow awaits
-# approval. feedback: an unresolved thread, a standing changes-requested review,
-# or a comment the author hasn't answered; your own feedback counts only until
-# the author pushes or replies. maintainer: a changed path whose CODEOWNERS
-# entry names neither you nor a team of yours.
+# reasons. waiting: the body says another PR must merge first and that one is
+# still open, as <number>-><the ones it waits for>. ci_missing: nothing but
+# CodeRabbit reported, or a workflow awaits approval. feedback: an unresolved
+# thread, a standing changes-requested review, or a comment the author hasn't
+# answered; your own feedback counts only until the author pushes or replies.
+# maintainer: a changed path whose CODEOWNERS entry names neither you nor a team
+# of yours.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -47,7 +49,7 @@ query='query($q: String!, $owner: String!, $repo: String!, $endCursor: String) {
   search(type: ISSUE_ADVANCED, query: $q, first: 25, after: $endCursor) {
     '"$page"'
     nodes { ... on PullRequest {
-      id number title isDraft mergeable headRefOid author { login }
+      id number title body isDraft mergeable headRefOid author { login }
       commits(last: 1) { nodes { commit { id committedDate
         checkSuites(first: 100) { nodes { conclusion } }
         statusCheckRollup { checks: '"${checks/AFTER/}"' } } } }
@@ -95,7 +97,10 @@ for _ in 1 2 3; do
   mv "$tmp/next" "$tmp/board"
 done
 
-jq -r '
+# shortcut: at most 1000 open PRs, raise it for a repo with more
+gh pr list --limit 1000 --json number >"$tmp/open"
+
+jq -r --slurpfile open "$tmp/open" '
 # CODEOWNERS glob to regex: gitignore rules, except that "dir/*" stays one level deep.
 def glob:
   (if endswith("/*") then "$" elif endswith("/") then "/" else "(/|$)" end) as $end
@@ -110,6 +115,18 @@ def newest_runs:
   group_by([.name // .context, .checkSuite.app.slug, .checkSuite.workflowRun.workflow.name, .checkSuite.workflowRun.event])
   | map((map(.checkSuite.createdAt // "") | max) as $new | .[] | select((.checkSuite.createdAt // "") == $new));
 def who: .author.login // "ghost";
+# The PRs the body says must merge first. A plain mention of a PR does not count.
+def prerequisites($repo):
+  "(?:(?:PRs?|pull requests?)\\s+)?\\[?(?:\($repo)#|https://github\\.com/\($repo)/pull/|#)[0-9]+\\b(?:\\]\\([^)\\s]*\\))?" as $ref
+  | "(?<refs>\($ref)(?:(?:[\\s,&*-]|\\band\\b)+\($ref))*)" as $refs
+  | (.body // "" | gsub("<!--.*?-->"; ""; "s"))
+  | [match(
+      "(?<!not |n.t )\\b(?:depends?|dependent|stacked|blocked)\\s+(?:up)?(?:on|by)(?:\\s+top\\s+of)?[\\s:*_-]*\($refs)",
+      "\\b(?:merge|land)\\s+\($refs)\\s+first\\b",
+      "\($refs)\\s+(?:must|should|needs?\\s+to|has\\s+to|have\\s+to)\\s+(?:be\\s+)?(?:merged?|land(?:ed)?)\\s+(?:first|before)\\b",
+      "\\bafter\\s+\($refs)\\s+(?:(?:is|are|has|have|been|gets?)\\s+)*(?:merge[sd]?|land(?:s|ed)?)\\b"; "gi")
+    | .captures[] | select(.name == "refs") | .string | scan("(?:#|/pull/)([0-9]+)")[0] | tonumber]
+  | unique;
 
 .viewer.login as $me
 | ([.repository.owner | .member, .admin | values | .nodes[].combinedSlug] + [$me] | map("@" + ascii_downcase)) as $mine
@@ -118,6 +135,7 @@ def who: .author.login // "ghost";
       | {re: (.[0] | glob), owners: (.[1:] | map(ascii_downcase))})
     | reverse) as $rules
 | .repository.nameWithOwner as $repo
+| ($open[0] | map(.number)) as $open
 | [.prs[]
   | . as $p | who as $author
   | (.checks.nodes | newest_runs) as $checks
@@ -125,8 +143,10 @@ def who: .author.login // "ghost";
       (.reviews.nodes[] | select(who == $author) | .submittedAt | values)] | max) as $answered
   | (.opinions.nodes | map(select(.state == "APPROVED") | {key: who, value: .submittedAt}) | from_entries) as $approved
   | .reviewed = any(.reviews.nodes[]; who == $me and .state != "PENDING" and .commit.oid == $p.headRefOid)
+  | .waits = [prerequisites($repo)[] | select(. != $p.number and IN($open[]))]
   | .out = [
       (select(.isDraft) | "draft"),
+      (select(.waits != []) | "waiting"),
       (select(any($checks[]; if .context then .state == "PENDING" or .state == "EXPECTED" else .status != "COMPLETED" end)) | "ci_pending"),
       (select(any($checks[]; if .context then .state == "FAILURE" or .state == "ERROR"
           else .status == "COMPLETED" and (.conclusion | IN("SUCCESS", "NEUTRAL", "SKIPPED") | not) end)) | "ci_failed"),
@@ -148,8 +168,9 @@ def who: .author.login // "ghost";
 ] as $prs
 | ($prs | map(select(.out == []))) as $ready
 | ([ "repo=\($repo)", "open=\($prs | length)", "ready=\($ready | length)",
-    (("draft", "ci_pending", "ci_failed", "ci_missing", "conflict", "feedback", "maintainer") as $why
-      | $prs | map(select(.out | index($why)) | "#\(.number)")
+    (("draft", "waiting", "ci_pending", "ci_failed", "ci_missing", "conflict", "feedback", "maintainer") as $why
+      | $prs | map(select(.out | index($why))
+          | "#\(.number)" + if $why == "waiting" then "->" + (.waits | map("#\(.)") | join("+")) else "" end)
       | "\($why)=\(length)" + if length > 0 then "(\(join(",")))" else "" end)
   ] | join(" ")),
 ( $ready | sort_by(.reviewed, .number)[]

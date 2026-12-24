@@ -17,6 +17,7 @@ case "$*" in
   *"page: reviewThreads"*) cat "$DATA/threads.json" ;;
   *"page: files"*) cat "$DATA/files.json" ;;
   *"page: contexts"*) cat "$DATA/checks.json" ;;
+  "pr list"*) echo '[{"number": 1}, {"number": 90}, {"number": 91}]' ;;
   *"search("*) cat "$DATA/page1.json" "$DATA/page2.json" ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
@@ -39,7 +40,7 @@ def thread($resolved; $a; $h): (by($a) + {createdAt: at($h)}) as $c
   | {isResolved: $resolved, opener: {nodes: [$c]}, recent: {nodes: [$c]}};
 def conn: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: .};
 # A ready PR: pushed at 10:00, CI green, approved by CodeRabbit.
-def pr($n; change): {number: $n, id: "PR\($n)", title: "title of \($n)", isDraft: false, mergeable: "MERGEABLE",
+def pr($n; change): {number: $n, id: "PR\($n)", title: "title of \($n)", body: "Closes #90", isDraft: false, mergeable: "MERGEABLE",
     headRefOid: "head", author: {login: "ann"},
     commits: {nodes: [{commit: {id: "C\($n)", committedDate: at("10"), checkSuites: {nodes: [{conclusion: "SUCCESS"}, {conclusion: null}]},
       statusCheckRollup: {checks: ([rabbit, run("test"; "SUCCESS")] | conn)}}}]},
@@ -85,6 +86,11 @@ jq -n "$defs"'[
   pr(25; .files.nodes = [{path: ".github/workflows/ci.yml"}, {path: "docs/a/b.md"}]),
   pr(26; .files.nodes = [{path: "x/y.lock"}]),
   pr(27; .files.nodes = [{path: "docs/a.md"}]),
+  # Prerequisites: 90 and 91 are open, 80 has merged.
+  pr(40; .body = "Fixes a crash.\n\nPlease merge #90 and #91 first. See #1."),
+  pr(41; .body = "Stacked on [#90](https://github.com/o/r/pull/90)."),
+  pr(42; .body = "Depends on #80"),
+  pr(43; .body = "Follow-up to #90, does not depend on #91.\n<!-- depends on #1 -->"),
   # Only the later pages hold the reason.
   pr(30; .threads.pageInfo.hasNextPage = true),
   pr(31; .files.pageInfo.hasNextPage = true),
@@ -98,7 +104,7 @@ pages files '{page: conn}' '{"path":"a"}' '{"path":".github/CODEOWNERS"}'
 pages checks '{statusCheckRollup: {page: conn}}' "$(t 'run("a"; "SUCCESS")')" "$(t 'run("b"; "FAILURE")')"
 
 out=$(bash "$script")
-want='repo=o/r open=26 ready=8 draft=1(#3) ci_pending=1(#4) ci_failed=2(#5,#32) ci_missing=2(#6,#7) conflict=2(#8,#9) feedback=6(#11,#12,#13,#14,#23,#30) maintainer=4(#15,#26,#27,#31)
+want='repo=o/r open=30 ready=10 draft=1(#3) waiting=2(#40->#90+#91,#41->#90) ci_pending=1(#4) ci_failed=2(#5,#32) ci_missing=2(#6,#7) conflict=2(#8,#9) feedback=6(#11,#12,#13,#14,#23,#30) maintainer=4(#15,#26,#27,#31)
 pr=1 author=ann title="title of 1"
 pr=10 author=ann mergeable=unknown title="title of 10"
 pr=20 author=ann title="title of 20"
@@ -106,6 +112,8 @@ pr=21 author=ann title="title of 21"
 pr=22 author=ann title="title of 22"
 pr=24 author=ann title="title of 24"
 pr=25 author=ann title="title of 25"
+pr=42 author=ann title="title of 42"
+pr=43 author=ann title="title of 43"
 pr=2 author=ann reviewed=yes title="title of 2"'
 diff <(echo "$want") <(echo "$out") || {
   echo "FAIL: < wanted, > got"
