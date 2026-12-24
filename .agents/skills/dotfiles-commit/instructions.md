@@ -79,7 +79,7 @@ Before presenting a group, check it isn't half-finished. This catches mistakes b
 - Commented-out code next to the active code it was meant to replace (not an intentional, documented toggle)
 - Placeholder/junk values: `lorem ipsum`, `foo`/`bar` test values, obviously-fake paths or secrets
 
-**Run the project's own verifiers** on touched files (per CLAUDE.md's "Verify before calling it done"):
+**Run the project's own verifiers** on touched files (per AGENTS.md's "Verify before calling it done"):
 - `mate eval <path>` (and `mate eval -p personal <path>` if profile-scoped) for every touched
   `#tmpl` - **except** one that calls `bitwarden(...)` (grep the raw source for
   `bitwarden "` or `{{ bitwarden` first). `mate eval` fully renders the template, which means
@@ -321,7 +321,7 @@ chore(nvim): sync plugin lock file
 pkg(git): add gitleaks for secret scanning
 ```
 
-## Splitting Rules (from CLAUDE.md)
+## Splitting Rules (from AGENTS.md)
 
 **Default**: One commit per source directory
 

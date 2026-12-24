@@ -144,7 +144,7 @@ Maintain these mappings (add more as needed):
 |--------|-----------|------------------|
 | `tmux/.config/tmux/keymaps.conf` | `tmux-keybindings.md` | Keybinding list with descriptions |
 | `*/.mate.yaml` | `packages.md` | Package lists per source |
-| `.claude/skills/*` | `skills.md` | Skill inventory and usage |
+| `.agents/skills/*` | `skills.md` | Skill inventory and usage |
 | `*/.matescripts/*` | `lifecycle-scripts.md` | Script list with descriptions |
 | `*/profile.d/*.sh` | `environment.md` | Environment variables and their purposes |
 | `mate.yaml`, `.mate/theme.yaml` | `statemate.md` | Statemate configuration |

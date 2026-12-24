@@ -6,7 +6,7 @@ trigger: commit|create commit|/commit
 
 # Dotfiles Commit Skill
 
-This skill replaces the manual commit workflow documented in CLAUDE.md. It analyzes changed files, groups them by logical relationship, and creates properly formatted Conventional Commits following the project's conventions.
+This skill replaces the manual commit workflow documented in AGENTS.md. It analyzes changed files, groups them by logical relationship, and creates properly formatted Conventional Commits following the project's conventions.
 
 Read [`instructions.md`](instructions.md) before Phase 1: it holds every phase, check and prompt of the
 workflow.
@@ -18,7 +18,7 @@ A worktree has `git rev-parse --git-dir` different from `git rev-parse --git-com
 - Commit on the worktree's `am/` branch, and run every `mate` verifier as `STATEMATE_DIR=$PWD mate ...`.
 - After the last group, when `git status --porcelain` is empty, ask with `AskUserQuestion`: **Land on main**
   (Recommended) or **Keep on the branch**. Landing follows **Land** in
-  `.claude/docs/worktree.md`.
+  `.agents/docs/worktree.md`.
 - The workflow ends once `main` holds the commits (`git merge-base --is-ancestor HEAD main`) or the user
   chose to keep them. An orchestrated worker then reports `done`.
 - Never run `mate apply`, and never offer or ask to: the user always runs it. Mention
@@ -50,7 +50,7 @@ A worktree has `git rev-parse --git-dir` different from `git rev-parse --git-com
 - **Interactive prompts**: Uses AskUserQuestion for Commit / Skip / Show diff / Quit actions
 - **Show diff option**: View the actual code changes for a group before deciding
 - **Free text (chat)**: Discuss grouping, ask questions, or provide different instructions
-- **Follows project rules**: All CLAUDE.md conventions (types, scopes, special cases)
+- **Follows project rules**: All AGENTS.md conventions (types, scopes, special cases)
 - **Never uses**: `git add -A`, `git add .`, `git commit -a` - always explicit file paths
 - **Secret scanning**: Runs `gitleaks stdin` on the group's diff itself in the cleanliness check, so a finding comes up before the commit; `.git/hooks/pre-commit` scans again and blocks on a finding
 

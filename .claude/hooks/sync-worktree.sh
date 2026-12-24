@@ -22,5 +22,5 @@ if ! git rebase -q main >/dev/null 2>&1; then
 fi
 
 echo "Rebased $branch onto main ($behind commits)."
-# CLAUDE.md was loaded before this hook ran.
-git diff --quiet ORIG_HEAD HEAD -- CLAUDE.md || echo "CLAUDE.md changed: re-read it before starting."
+# AGENTS.md was loaded before this hook ran.
+git diff --quiet ORIG_HEAD HEAD -- AGENTS.md || echo "AGENTS.md changed: re-read it before starting."

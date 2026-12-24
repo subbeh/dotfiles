@@ -1,2 +1,5 @@
 # The global gitignore ignores .agents/; this one is a source
 !/agents/.agents/
+# The global gitignore ignores these two, which are tracked here
+!/AGENTS.md
+!/.agents/
