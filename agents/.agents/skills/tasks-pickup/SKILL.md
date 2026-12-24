@@ -1,7 +1,6 @@
 ---
 name: tasks-pickup
-description: Run the repo's tasks (or one epic's), or start one task - under agent-manager this session orchestrates a worker session per task; a worker, or a session without agent-manager, works the task itself.
-disable-model-invocation: true
+description: Run the repo's tasks (or one epic's), or start one task - under agent-manager this session orchestrates a worker session per task; a worker, or a session without agent-manager, works the task itself. Use when asked to start, pick up or work on a task under agent-manager.
 ---
 
 # Pickup

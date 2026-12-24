@@ -22,6 +22,9 @@ When the user asks to pick up or work on a task **without naming a ref** (e.g.
 A skipped task stays untouched — don't change its status, priority or notes.
 When the user names a ref, skip the confirmation and follow the workflow below.
 
+**Under agent-manager**, run `/tasks-pickup <ref>` instead of step 4 or the workflow
+below: the task gets a worker session of its own, which sets the task's status.
+
 ## Missing task details
 
 Don't invent details a task lacks — ask with `AskUserQuestion` (or a plain
