@@ -1,35 +1,24 @@
 #!/usr/bin/env bash
-# Pre-commit hook: scan staged changes for secrets using gitleaks.
-# Warns on findings and prompts for confirmation rather than hard-blocking.
+# Pre-commit hook: scan staged changes for secrets with gitleaks, and run the skill
+# tests when a skill is staged.
 
 set -euo pipefail
 
-# Skip if gitleaks is not installed
-if ! command -v gitleaks >/dev/null 2>&1; then
-  exit 0
-fi
-
-# Skip in non-interactive contexts (CI, git commit --no-verify, etc.)
-if [[ ! -t 0 ]]; then
-  exit 0
-fi
-
 # Scan the raw diff: with `gitleaks protect`, stderr from a textconv (age on #enc files)
 # cuts the scan short while it still exits 0.
-# Any non-zero exit warns, so a failed scan is never taken as clean.
+# Any non-zero exit counts as a finding, so a failed scan is never taken as clean.
 if ! git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner --redact --verbose >&2; then
-  echo "⚠️  WARNING: Potential secrets detected in staged changes" >&2
-  echo "" >&2
+  echo "⚠️  WARNING: Potential secrets in staged changes, or the scan failed" >&2
 
-  # Prompt for confirmation
-  printf "Do you want to proceed with this commit anyway? [y/N] " >&2
-  read -r response
+  # git gives hooks no terminal on stdin, so ask through /dev/tty.
+  response=n
+  if [[ -t 2 ]] && { : </dev/tty; } 2>/dev/null; then
+    printf "Do you want to proceed with this commit anyway? [y/N] " >&2
+    read -r response </dev/tty || response=n
+  fi
 
   case "$response" in
-    [yY][eE][sS]|[yY])
-      echo "Proceeding with commit..." >&2
-      exit 0
-      ;;
+    [yY][eE][sS]|[yY]) echo "Proceeding with commit..." >&2 ;;
     *)
       echo "Commit aborted." >&2
       exit 1
@@ -37,4 +26,36 @@ if ! git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner 
   esac
 fi
 
-exit 0
+if ! git diff --cached --quiet -- agents/.agents/skills; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  # Test what is staged, not the working tree; factory also reads agents/.agents/agents.
+  git ls-files -z -- agents/.agents | git checkout-index -z --stdin --prefix="$tmp/"
+
+  # git exports GIT_INDEX_FILE and the like to hooks; the tests' scratch repos must not inherit them.
+  # shellcheck disable=SC2046 # one variable name per word
+  unset $(git rev-parse --local-env-vars)
+  cd "$tmp/agents/.agents/skills"
+
+  tests=()
+  while IFS= read -r t; do tests+=("$t"); done < <(find . -name '*.test.sh' -o -name 'test_*.py')
+  pids=()
+  for t in "${tests[@]}"; do
+    run=bash
+    [[ $t != *.py ]] || run=python3
+    "$run" "$t" >"$tmp/${#pids[@]}.log" 2>&1 </dev/null &
+    pids+=($!)
+  done
+
+  failed=0
+  for i in "${!tests[@]}"; do
+    wait "${pids[i]}" && continue
+    failed=1
+    echo "❌ ${tests[i]} failed:" >&2
+    cat "$tmp/$i.log" >&2
+  done
+  if ((failed)); then
+    echo "Commit aborted: skill tests failed." >&2
+    exit 1
+  fi
+fi

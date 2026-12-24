@@ -52,7 +52,7 @@ A worktree has `git rev-parse --git-dir` different from `git rev-parse --git-com
 - **Free text (chat)**: Discuss grouping, ask questions, or provide different instructions
 - **Follows project rules**: All CLAUDE.md conventions (types, scopes, special cases)
 - **Never uses**: `git add -A`, `git add .`, `git commit -a` - always explicit file paths
-- **Secret scanning**: Runs `gitleaks stdin` on the group's diff itself in the cleanliness check, rather than relying on `.git/hooks/pre-commit` (which no-ops for non-interactive commits since it checks for a TTY)
+- **Secret scanning**: Runs `gitleaks stdin` on the group's diff itself in the cleanliness check, so a finding comes up before the commit; `.git/hooks/pre-commit` scans again and blocks on a finding
 
 ## Usage
 

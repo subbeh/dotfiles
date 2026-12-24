@@ -109,11 +109,11 @@ the real one, which other sessions may be using, stays as it is:
 Any non-zero exit is a finding, a failed scan included.
 Don't use `gitleaks protect --staged`: the `#enc` textconv makes `age` warn on stderr, which cuts
 the scan short while it still reports "no leaks" and exits 0.
-Don't rely on `.git/hooks/pre-commit` for this: that hook checks `[[ ! -t 0 ]]` and exits 0
-whenever stdin isn't a TTY, which is always true when you run `git commit` through a tool
-call - it silently never scans. Run gitleaks yourself, every time, before every commit.
-Never pass `--no-verify` to skip the git hook as a workaround; it's irrelevant here since the
-hook never ran anyway. If gitleaks reports a leak, treat it as a hard stop, not a style nit:
+`.git/hooks/pre-commit` runs the same scan and blocks a tool-call commit on a finding. Still run
+gitleaks yourself before every commit, so a finding reaches the user before the commit fails.
+The hook also runs the skill tests when `agents/.agents/skills/` is staged: fix a failure, don't
+bypass it. Pass `--no-verify` only after the user picked "False positive, commit anyway" below for
+that finding. If gitleaks reports a leak, treat it as a hard stop, not a style nit:
 ask before doing anything else, even if the match looks like a
 false positive.
 
@@ -335,7 +335,7 @@ pkg(git): add gitleaks for secret scanning
 ## Safety Checks
 
 Before committing:
-1. **Never commit secrets** - run the Phase 2.5 gitleaks scan yourself; the `.git/hooks/pre-commit` hook does not run for non-interactive commits (see Phase 2.5)
+1. **Never commit secrets** - run the Phase 2.5 gitleaks scan yourself; the `.git/hooks/pre-commit` hook is only the backstop (see Phase 2.5)
 2. **Never commit generated files with real work** - they get separate commits
 3. **Never use broad staging** - always explicit paths
 4. **Verify scope matches** - scope should be the actual source directory name
