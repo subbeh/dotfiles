@@ -36,6 +36,10 @@ needs a touch, which then counts for 15 seconds. Signing and SSH need none.
 Limits:
 
 - A program already running as you can read the vault while a touch counts.
+- Only the `bw` command is covered. An unlocked Bitwarden browser extension or
+  desktop app needs no touch.
+- The touch policy is stored on each card. A card without it still opens the
+  vault without a touch.
 - `bw` needs the card in this machine, so it doesn't work over SSH from elsewhere.
 - The age key and statemate's secrets cache stay readable without a touch. They
   hold only the secrets the dotfiles use.
