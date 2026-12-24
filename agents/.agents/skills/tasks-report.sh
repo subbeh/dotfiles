@@ -8,14 +8,14 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: tasks-report.sh <ref> <started|waiting|landing|blocked|handover|review|done> \"<one line>\"" >&2
+  echo "usage: tasks-report.sh <ref> <started|waiting|landing|blocked|handover|review|done|canceled> \"<one line>\"" >&2
   exit 2
 }
 [[ $# -eq 3 && -n $1 && -n $3 ]] || usage
 ref=$1 state=$2 line=$3
 case $state in
   started | waiting) ping=false ;;
-  landing | blocked | handover | review | done) ping=true ;;
+  landing | blocked | handover | review | done | canceled) ping=true ;;
   *) usage ;;
 esac
 

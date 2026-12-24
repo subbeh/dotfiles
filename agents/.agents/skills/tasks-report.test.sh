@@ -67,7 +67,7 @@ for s in started waiting; do
   logged "$s note" "Report: $s - one line"
   unlogged "$s no ping" "agent-manager"
 done
-for s in landing blocked handover review "done"; do
+for s in landing blocked handover review "done" canceled; do
   check "$s pings" 0 "noted, pinged tasks in dotfiles (own)" "$tmp/plain" -- REF-1 "$s" "one line"
   logged "$s note" "Report: $s - one line"
   logged "$s ping" "agent-manager send own [tasks] REF-1 $s: one line"

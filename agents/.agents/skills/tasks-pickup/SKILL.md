@@ -148,7 +148,7 @@ Ask with `AskUserQuestion`. Options come from the table, recommended in this
 order:
 
 1. A dead or errored worker.
-2. A `done` report: close the task.
+2. A `done` or `canceled` report: close the task.
 3. A `handover` report: start the successor.
 4. Start the next task.
 
@@ -236,12 +236,15 @@ closable until the PR merges: leave the task and its worker running, idle: the
 worker acts when pinged. If both pass,
 ask before you:
 
-1. **Edit** the task to `done`.
+1. **Edit** the task to `done`, or to `canceled` after a `canceled` report.
 2. `agent-manager delete <id>` for each of the task's sessions: it removes the worktree and its `am/` branch with the same
    check as `d`. When its notice says a worktree stayed, report that and stop.
 3. In epic scope, when the epic has no open tasks left and its subgroup no
    sessions, offer `agent-manager delete-group <path>`. Repo scope never offers
    it: the next spawn recreates the subgroup.
+
+After a `canceled` report, work that never landed doesn't block the close: name
+it (files, commits, an open PR, live changes) and ask whether to drop it first.
 
 When the `done` report says the task needs more PRs, skip step 1 and step 3:
 the task stays open, and its next PR goes into **Start a task**'s options as

@@ -50,6 +50,7 @@ worker and reports nothing.
 | `handover` | after the handoff note, in place of tasks-handover step 5 |
 | `review` | once the PR is open; send it again after each later fix. PR-only |
 | `done` | once the work has landed: per the repo's `CLAUDE.md` when it says how (e.g. on `main`), else merged for a PR (the user says when it has merged; the worker is idle until then), else pushed. When the acceptance criteria need a live change (a Deploy, a config edit on a host), also once it is live and those criteria are checked. A run that needs the user's go-ahead is a `landing` report, asked outright, not a step left in the report. Never while a path the worker touched is uncommitted: report `landing` instead. Never while the reply still asks the user something, such as whether to delete a backup or temporary files: report `waiting`, then `done` once it is settled. Send it again after anything later changes what it says: a commit landing, a live change, a cleanup |
+| `canceled` | once the user cancels the task in this session, then stop. The one line says what is left behind (uncommitted files, commits, an open PR, live changes) or `nothing left behind` |
 
 Once its PR is open, a worker reports `review` and goes idle; it never starts
 `/monitor-pr` on its own. It acts again only when pinged (the user asks it to
@@ -76,7 +77,8 @@ session name, so the old line goes stale. The name keeps starting with
 `<ref>-`, which is how the board finds the task's worker.
 
 The task's status after `active` belongs to its owner: a worker reports `done`
-and stops, and the orchestrator sets `done` after its close check.
+or `canceled` and stops, and the orchestrator sets that status after its close
+check. Until then a canceled task stays on the board, so its worker isn't lost.
 
 ## Live Services
 
