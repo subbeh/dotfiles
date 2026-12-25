@@ -1,0 +1,5 @@
+---
+init:
+  files:
+    - target: ~/.config/statemate/key.txt
+      content: '{{ bitwarden "statemate.dev" "field" "age-key" }}'

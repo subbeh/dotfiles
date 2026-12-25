@@ -197,7 +197,7 @@ if confirm "Fetch secrets from Bitwarden?" "$secrets_default"; then
 
   echo "==> Fetching age key from Bitwarden..."
   mkdir -p "$AGE_KEY_DIR"
-  bw get item statemate | jq -r '.fields[] | select(.name=="age-key").value' >"$AGE_KEY_DIR/key.txt"
+  bw get item statemate.dev | jq -r '.fields[] | select(.name=="age-key").value' >"$AGE_KEY_DIR/key.txt"
   chmod 600 "$AGE_KEY_DIR/key.txt"
 
   echo "==> Fetching GitHub SSH key from Bitwarden..."
