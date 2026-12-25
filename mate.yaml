@@ -6,11 +6,13 @@
 target_base: "~"
 log_file: "~/.cache/statemate/mate.log"
 
+include:
+  - .mate/init.yaml
+  - .mate/theme.yaml
+
 aur_helper: paru
 diff_tool: mate-diff
 
-include:
-  - .mate/theme.yaml
 variables:
   configHome: "~/.config"
   authorizedSshKeys:
