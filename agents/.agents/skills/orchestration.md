@@ -71,14 +71,43 @@ to", "does that sound OK?").
 Once its PR is open, and only when its session name starts with the lowercase
 ref (a user-named session keeps its name), a worker renames itself with
 agent-manager's `rename` to `<ref>-#<n>-<slug>` (`dot-kq4b-session-pr` becomes
-`dot-kq4b-#123-session-pr`), then adds a fresh claim line
-(`Claimed by <new name> in <dir>`): the board matches the claim by running
-session name, so the old line goes stale. The name keeps starting with
-`<ref>-`, which is how the board finds the task's worker.
+`dot-kq4b-#123-session-pr`). The claim line holds the session's id, so it
+survives the rename.
 
 The task's status after `active` belongs to its owner: a worker reports `done`
 or `canceled` and stops, and the orchestrator sets that status after its close
 check. Until then a canceled task stays on the board, so its worker isn't lost.
+
+## Clean up
+
+Once a task is closed and its work has landed, its sessions and worktrees go.
+Run the lookup from the repo, for one task or for all of them; its header
+comment explains the fields:
+
+```sh
+bash <skill-dir>/../tasks-sessions.sh [<ref>]
+```
+
+1. Ask with one `AskUserQuestion` whether to delete the `close=yes` rows, listing
+   each session and worktree with its task, and saying a deleted session can't
+   be revived.
+2. On yes, per row:
+   - A session: `agent-manager delete <id>`. It removes the worktree and its
+     `am/` branch once no other session uses them.
+   - A worktree alone (`session=-`) on a `factory/` branch: `python3
+     <skill-dir>/../factory/factory.py sweep`, which closes each run whose PR
+     merged and removes its worktree.
+   - Any other worktree alone: `wt -C <repo> remove <branch> --foreground -D`.
+     `-D` because git calls a squash-merged branch unmerged; `unpushed=0`
+     already showed nothing is lost.
+3. Run the lookup again. A worktree that outlived its session or run now has a
+   row of its own: the same go-ahead covers removing it with `wt` when it says
+   `close=yes`.
+
+Done when no `close=yes` row is left that the user agreed to. A closed task's
+row without `close=yes` stays: report what holds it (uncommitted files, unpushed
+commits, a busy session, the user's own session in the main checkout, or another
+task that is still open).
 
 ## Live Services
 

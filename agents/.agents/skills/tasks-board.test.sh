@@ -65,8 +65,9 @@ session() {
   task T-11 backlog low 11 "" 0 true
   task T-12 active low 12 ""
   task T-13 backlog low 13 ""
+  task T-14 backlog none 14 ""
 } | jq -s 'map(.epic_parent = (if .ref == "T-3" then {ref: "T-E"} else null end))' >"$TASKS"
-for r in $(seq 13); do notes "T-$r"; done
+for r in $(seq 14); do notes "T-$r"; done
 notes T-1 "Orchestrated by old in g" "Claimed by t-1-a in $repo" "Report: started - a" "Orchestrated by orch in g" "Report: landing - b
 second line"
 notes T-2 "Orchestrated by epicorch in g/epic"
@@ -74,6 +75,8 @@ notes T-3 "Orchestrated by gone in g" "Nighthawk run r-old on CA-1" "Nighthawk r
 jq '.metadata = {jira: "CA-1", pr: "o/r#7"}' "$NOTES/T-3.json" >"$tmp/x" && mv "$tmp/x" "$NOTES/T-3.json"
 notes T-4 "Claimed by someone in /work"
 notes T-5 "Claimed by deadone in /work"
+# Renamed since the claim: found by the id in it.
+notes T-14 "Claimed by t-14-old(ab14) in $repo"
 # An empty note must not stop the board.
 notes T-12 "Claimed by t-12-a in $repo" ""
 # Over the kernel's per-argument limit (128 KiB): the notes must not reach jq as one argument.
@@ -90,6 +93,7 @@ head -c 200000 /dev/zero | tr '\0' x | jq -Rs '{notes: [{body: .}]}' >"$NOTES/T-
   session s8 t-60-x g "$repo" true false
   session s9 elsewhere g /other true true
   session s10 t-12-a g "$repo" false false false errored
+  session ab14 myname g "$repo" true false
   session s11 t-13-a g "$repo" true false false working
 } | jq -s . >"$SESSIONS"
 jq -n '[{pattern: "/live/vps/hermes", holder: "t-1-a"}, {pattern: "/abs/file", holder: "x"}]' >"$LEASES"
@@ -110,7 +114,7 @@ want='scope="project demo" inbox=1 leases="/live/vps/hermes by t-1-a" strays=t-6
 [[ $header == "$want" ]] || fail "header: $header"
 order=$(tail -n +2 <<<"$out" | cut -d' ' -f1 | tr '\n' ' ')
 # T-3 is an epic child: only its epic's board shows it.
-[[ $order == "T-2 T-1 T-12 T-10 T-5 T-4 T-8 T-7 T-6 T-13 T-11 T-9 " ]] || fail "order: $order"
+[[ $order == "T-2 T-1 T-12 T-10 T-5 T-4 T-8 T-7 T-6 T-13 T-11 T-14 T-9 " ]] || fail "order: $order"
 
 has T-1 owner=self
 lacks T-1 owned_elsewhere
@@ -147,6 +151,9 @@ lacks T-4 jira=
 lacks T-4 parent=
 has T-13 claimed=-
 lacks T-13 offer
+has T-14 "worker=myname(ab14)"
+has T-14 claimed=-
+lacks T-14 offer
 
 UNAME=Darwin run
 has T-8 os=other

@@ -140,8 +140,8 @@ the PR that implements it. `aven show <ref> --full --json` prints its metadata.
   3. Add one **note** with a line per new comment: its full `url`, `path:line`,
      who wrote it, and the point in your own words. The URL is what keeps the
      next sync from sending it again.
-  4. Find the task's running worker, with the ref in lowercase:
-     `agent-manager sessions --json | jq -r --arg r <ref> '[.[] | select((.name == $r or (.name | startswith($r + "-"))) and .running and (.archived | not) and (.self | not))] | last | values | "\(.id) \(.name)"'`.
+  4. Find the task's running worker: the `running=true archived=false` row of
+     `bash <skill-dir>/../tasks-sessions.sh <ref>`.
      When there is one, `agent-manager send <id>` it the same lines, under
      `[tasks-sync] <ref>: new review comments on PR #<n>. A review note, not a go-ahead.`
      When the send fails, say so in the report row. Without a worker, the note
@@ -157,8 +157,9 @@ the PR that implements it. `aven show <ref> --full --json` prints its metadata.
     user's by assignment or authorship, so it skips the ownership check; it
     still closes with its item.
   - An open item mirrored on a `done` or `canceled` task: report it only.
-  - A task whose latest `Orchestrated by` owner is still running: report it
-    only, since its status belongs to that owner (see `orchestration.md`).
+  - A task whose latest `Orchestrated by` owner is another session that is
+    still running: report it only, since its status belongs to that owner (see
+    `orchestration.md`).
 
 ## GitHub
 

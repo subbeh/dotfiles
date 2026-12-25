@@ -80,9 +80,17 @@ open question.
 
 ## 4. Brief and start
 
-**Start** the task, then add a **note** holding the **claim line**:
-`Claimed by <session> in <directory>`, where `<session>` is this session's
-agent-manager name (the `self` row of `list_sessions`) or `interactive`. When
+**Start** the task, then add the **claim line** as a **note**. It records the
+session, by id, and the worktree, which is how both are found again after a
+rename and cleaned up once the task closes:
+
+```sh
+agent-manager sessions --json | jq -r '.[] | select(.self) | "Claimed by \(.name)(\(.id)) in \(.directory)"'
+```
+
+Without agent-manager it is `Claimed by interactive in <directory>`. When you
+work in another worktree than the session's own directory, now or later, add a
+claim line with that path. When
 the work gets its own branch, name it per the tracker's **Branch name**, or put
 the ref in it when the tracker has none: that is how `/tasks-takeover` finds the
 task later. Then, in every mode, run
@@ -123,7 +131,10 @@ latest `report`; the script's header comment lists every field.
 `owned_elsewhere=yes` marks a task whose owner is another session that is
 still running.
 
-Done when you hold this round's board.
+Then run `bash <skill-dir>/../tasks-sessions.sh`: its `close=yes` rows are
+sessions and worktrees left over from closed tasks.
+
+Done when you hold this round's board and leftovers.
 
 ## 6. Report and ask
 
@@ -150,7 +161,8 @@ order:
 1. A dead or errored worker.
 2. A `done` or `canceled` report: close the task.
 3. A `handover` report: start the successor.
-4. Start the next task.
+4. Leftovers from closed tasks: **Clean up** in `../orchestration.md`.
+5. Start the next task.
 
 A `landing` or `waiting` report gets no option (see the top of this step).
 
@@ -237,8 +249,8 @@ worker acts when pinged. If both pass,
 ask before you:
 
 1. **Edit** the task to `done`, or to `canceled` after a `canceled` report.
-2. `agent-manager delete <id>` for each of the task's sessions: it removes the worktree and its `am/` branch with the same
-   check as `d`. When its notice says a worktree stayed, report that and stop.
+2. Run **Clean up** in `../orchestration.md` for the ref; this go-ahead covers
+   it. When a worktree stays, report that and stop.
 3. In epic scope, when the epic has no open tasks left and its subgroup no
    sessions, offer `agent-manager delete-group <path>`. Repo scope never offers
    it: the next spawn recreates the subgroup.

@@ -5,7 +5,8 @@
 # pickup's order. Row fields: owner (self, "<name> in <group>" or -),
 # owned_elsewhere=yes (owner is another running session), claimed (a running
 # session the latest claim line names, other than the worker), worker and
-# worker_status (newest non-archived session named after the ref), report
+# worker_status (the non-archived session the latest claim line names by id,
+# else the newest one named after the ref), report
 # (latest Report: note), and nighthawk (run id of the latest "Nighthawk run"
 # note: the task's worker when it has no session), pr (GitHub metadata), jira
 # (mirrored key), parent (epic ref), blocked,
@@ -70,8 +71,11 @@ def rank($xs): . as $x | $xs | index($x) // length;
   | . as $t
   | ($t.ref | ascii_downcase) as $pre
   | ($notes[$t.ref] | owner) as $owner
-  | ($sessions | map(select((.archived | not) and (.name == $pre or (.name | startswith($pre + "-"))))) | last) as $worker
-  | (($notes[$t.ref] | latest("Claimed by ") | values | capture("^(?<name>.*?) in (?<dir>.*)$")
+  | ($notes[$t.ref] | claims | last) as $claim
+  | ($sessions | map(select(.archived | not))
+      | (map(select(.id == $claim.id)) | last)
+        // (map(select(.name == $pre or (.name | startswith($pre + "-")))) | last)) as $worker
+  | (($claim | values
       | select($running["\(.name)\t\(.dir)"] and .name != $worker.name) | .name) // null) as $claimed
   | (if $owner == null then null
      elif $self and $owner.name == $self.name and $owner.group == $self.group then "self"
