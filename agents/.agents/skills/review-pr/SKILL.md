@@ -403,6 +403,11 @@ When the user is done with the PR:
    do not wait to be asked. A "worktree kept" notice means something in it is
    uncommitted or unpushed: show `git status` there and let the user decide.
 
+The session that receives this request has the user's standing go-ahead to
+delete, once it has checked that the PR is merged, the review session is not
+`working`, and its worktree has no uncommitted files and no commit that is on no
+remote. Report the deletion in one line. When a check fails, ask the user.
+
 For a review stopped early, the session that spawned it does the same: delete
 the review session, then run the script.
 
