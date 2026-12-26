@@ -199,8 +199,8 @@
     "on-scroll-up": "playerctl -p spotify next",
     "on-scroll-down": "playerctl -p spotify previous",
     "format-icons": {
-      "Playing": "<span foreground='#{{ .Vars.color.green.bright }}'>󱉺</span>",
-      "Paused": "<span foreground='#{{ .Vars.color.fg.darkest }}'></span>"
+      "Playing": "  |  <span foreground='#{{ .Vars.color.green.bright }}'>󱉺</span>",
+      "Paused": "  |  <span foreground='#{{ .Vars.color.fg.darkest }}'></span>"
     }
   },
   //
