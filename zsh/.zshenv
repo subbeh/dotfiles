@@ -10,4 +10,7 @@ if [[ ! -o login ]]; then
   unsetopt global_rcs
 fi
 
+# Claude writes for bash: pass an unmatched wildcard through
+[[ -n $CLAUDECODE ]] && setopt nonomatch
+
 export ZDOTDIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
