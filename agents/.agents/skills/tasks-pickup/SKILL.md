@@ -187,10 +187,11 @@ recommend that task first.
 
 Show the board's `offer=yes` rows, in its order. Name each option's model and
 effort: the task's `model-` and `effort-` labels, else the rule in
-[`../worker-sizing.md`](../worker-sizing.md). Ask which one, unless the task
-came as the argument.
+[`../worker-sizing.md`](../worker-sizing.md). Ask which ones with
+`AskUserQuestion` and `multiSelect: true`, unless the task came as the argument.
 
-Every task starts in a worker session.
+Every task starts in its own worker session: run these steps once for each task
+picked.
 
 1. Write the ownership **note**: `Orchestrated by <your name> in <your group>`.
 2. Pick the subgroup: `<your group>/<name>`, where `<name>` is the epic's slug
