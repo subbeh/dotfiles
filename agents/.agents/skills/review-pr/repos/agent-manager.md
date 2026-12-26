@@ -11,7 +11,9 @@ bash <skill-dir>/repos/agent-manager.sh <sandbox>
 ```
 
 `CLAUDE_CONFIG_DIR` stays inherited, so Claude sessions there use the user's
-login and live Claude config. A throwaway `HOME` has no other CLI logins, so
+login and live Claude config. Start them in a folder Claude already trusts, such
+as the repo's main checkout: a new one asks "Trust this folder?", and accepting
+writes to that live config. Pass the task with `--prompt`. A throwaway `HOME` has no other CLI logins, so
 another agent CLI asks to sign in.
 
 ## Scenarios without a real agent

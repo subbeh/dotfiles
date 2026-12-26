@@ -24,6 +24,10 @@ while :; do sleep 1; done
 STUB
   chmod +x "$sandbox/bin/claude"
   export PATH=$sandbox/bin:$PATH CLAUDE_CONFIG_DIR=$sandbox/claude SHELL=/bin/sh
+else
+  # The claude wrapper on PATH runs $HOME/.local/bin/claude.
+  mkdir -p "$sandbox/home/.local/bin"
+  ln -sfn "$HOME/.local/bin/claude" "$sandbox/home/.local/bin/claude"
 fi
 
 export HOME=$sandbox/home TMUX_TMPDIR=$sandbox/sock AGENT_MANAGER_CONFIG_DIR=$sandbox/config
