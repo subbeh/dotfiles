@@ -169,11 +169,11 @@ that use what it does have: its tests, a dry run, the rendered output.
 
 ### Test plan
 
-In **full** mode, write one only when the change is visible: something the user
-can see or trigger in the running app. Otherwise go on to step 6.
+In **full** mode, go on to step 6: you run the change yourself, and step 8
+offers the user a test plan when the change is visible.
 
-Give the user a short test plan, built from the PR body (its own test steps
-first), the linked issue, and the diff:
+A test plan is short, built from the PR body (its own test steps first), the
+linked issue, and the diff:
 
 - **What changed**: one or two sentences, the behaviour the user will see.
 - **Steps**: three to six numbered steps, each one action in the sandbox and
@@ -185,7 +185,8 @@ first), the linked issue, and the diff:
 Name the exact keys, clicks, and commands; a step the user has to work out is
 not a step.
 
-In **build** mode, stop here: the user runs and judges the change.
+In **build** mode, give the user the test plan and stop here: they run and judge
+the change.
 
 ## 6. Run it
 
@@ -221,7 +222,8 @@ issue as the spec.
 Then apply **every** rule in the repo's review policy to the diff and give each
 one a verdict: met, missed (with file and line), or not applicable. Read every
 changed file, not only the hunks. Done means every rule has a verdict and every
-changed file has been read.
+changed file has been read. This is your working material: the user gets the
+brief in step 8, not the reports or the rule list.
 
 ### Assess
 
@@ -245,29 +247,59 @@ line, issue, or doc):
 Check the PR body's claims against the code, and trace each failed or cancelled
 CI job to the change or to something else.
 
-Report to the user: the recommendation first (merge, merge after changes, or
-don't merge) with its main reason, then a short answer per question, the
-findings with the most severe first, and what you could not verify. Done means
-every question has an answer with evidence. Then ask with `AskUserQuestion`
-whether to draft a review to post: on yes, continue at step 8.
+Done means every question has an answer with evidence. Go on to step 8.
 
-## 8. Draft the verdict
+## 8. Give the verdict
 
-First give the user what they need to decide:
+Check strictly, block rarely. Sort every finding into one of two:
 
-- A visible change: ask what they saw when they ran the test plan, and wait for
-  the answer.
-- Any other change, and every change in **assess** mode: the findings and the
-  key hunks, the few that carry the change, quoted with file and line.
+- **Blocker**: merging makes things worse than the base branch in a way users
+  would plausibly run into (a bug, a clear slowdown), can lose data or open a
+  security hole however rarely, doesn't fix what the PR says it fixes, or breaks
+  a rule the repo itself says blocks a merge.
+- **Note**: everything else, such as a rare case with little harm, a problem the
+  base branch already has, a missing test, a refactor, naming, docs. When in
+  doubt, it is a note.
 
-Then draft the review, without posting:
+The verdict follows from the sorting:
 
-- **Event**: approve when nothing is open, comment for questions and small
-  points, request changes for a defect. Give the user the reason.
+- **Approve**: nothing worth raising.
+- **Approve with notes**: no blockers. The author may take the notes or leave
+  them.
+- **Request changes**: at least one blocker.
+- **Don't merge**: the change itself isn't worth having, however well built.
+
+Give the user the **brief**, and only the brief:
+
+```md
+**PR #<N> (<title>): <verdict>.** <The main reason, in one sentence.>
+
+- **Worth having?** <Yes or no: what it adds, and what it risks.>
+- **Is the code right?** <Whether it works, and whether it needs a refactor.>
+- **Anything else?** <Notes worth knowing, what you couldn't test, or "No.">
+- **Must change:** <Request changes only: each blocker, as what goes wrong for a user.>
+```
+
+One or two sentences per bullet, about 120 words in all, in words someone who
+hasn't read the code follows: what happens to a user, not files or function
+names. Say so when an approval still waits for CI or for the maintainer (the
+approval rules below).
+
+Then ask with `AskUserQuestion` what to do next: draft the review with this
+verdict (recommended), explain the findings (each with file, line and the key
+hunk), or, for a visible change, try it first with step 5's test plan and run
+command. The user can also overrule the verdict here.
+
+Once they choose to draft, write the review, without posting:
+
+- **Event**: `APPROVE` for both approve verdicts, `REQUEST_CHANGES` for request
+  changes, `COMMENT` for don't merge and where the approval rules below hold an
+  approval back.
 - **Summary**: a few plain sentences: what you checked and ran, what you
   skipped.
 - **Inline comments**: file, line, comment. One finding per comment, phrased
-  as what to change and why.
+  as what to change and why. Every blocker, plus at most the three most useful
+  notes, each starting with "Optional:".
 - **Tone**: polite, concise and decisive. No pleasantries ("thanks for
   this", "great work") and no deference ("maybe consider", "does that sound
   OK?").
@@ -312,6 +344,16 @@ method the repo allows
 gh pr merge <N> --squash|--merge|--rebase --match-head-commit <head>
 ```
 
+After every approval, also ask with `AskUserQuestion` whether to leave a short
+comment on the PR, in the same call as the merge question when there is one.
+Offer the exact text as an option ("Merged, thanks!" after a merge, "Approved,
+thanks!" otherwise) and "No comment"; thanks are fine here, unlike in the
+review. Post it last, so a merge it mentions has happened:
+
+```sh
+gh pr comment <N> --body "<text>"
+```
+
 ## 10. Clean up
 
 When the user is done with the PR:
@@ -337,4 +379,6 @@ For a review stopped early, the session that spawned it does the same: delete
 the review session, then run the script.
 
 A push to the PR after your review needs a fresh one: rerun step 3, then review
-only `<old head>..HEAD`, from step 4 on.
+only `<old head>..HEAD`, from step 4 on. That round asks two things: are the
+blockers fixed, and do the new commits add one? Code you already reviewed gets no
+new notes.
