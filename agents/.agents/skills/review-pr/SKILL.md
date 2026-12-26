@@ -116,11 +116,16 @@ Read the whole diff before you build, test or run anything from it: those run
 the author's code on this machine.
 
 ```sh
-gh pr view <N> --json title,body,author,files,reviews,reviewDecision,statusCheckRollup,closingIssuesReferences
-gh pr view <N> --comments
+gh pr view <N> --json title,body,author,files,reviewDecision,statusCheckRollup,closingIssuesReferences
+bash <skill-dir>/../monitor-pr/review-items.sh <owner> <repo> <N> --all
 git diff <remote>/<base branch>...HEAD
 ```
 
+- The script prints every review thread, comment and review, with bot text
+  stripped of HTML and cut. Don't fetch them with `gh pr view`: bot HTML runs to
+  hundreds of KB. Open a cut text by its `url` only when the finding matters.
+  When `threadsFetched` is below `threadsTotal`, say that some threads weren't
+  seen.
 - Read the linked issue: it is the **spec** the change answers.
 - Look for code that would act outside the sandbox when it is built, tested or
   run: build and install scripts, CI workflows, tests, new or changed
@@ -220,9 +225,12 @@ Four checks. Report one you skipped as skipped, with the reason.
 
 ## 7. Review it
 
-Invoke the `code-review` skill from the worktree with the merge base against
+When the PR changes more than 500 lines (additions plus deletions), invoke the
+`code-review` skill from the worktree with the merge base against
 `<remote>/<base branch>` (step 3's remote) as the fixed point, and the linked
-issue as the spec.
+issue as the spec. On a smaller PR its agents repeat what you find, so check the
+diff against the linked issue yourself: what is missing, not asked for, or
+wrong.
 
 Then apply **every** rule in the repo's review policy to the diff and give each
 one a verdict: met, missed (with file and line), or not applicable. Read every

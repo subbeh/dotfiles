@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests review-items.sh --unanswered against a stub gh on PATH.
+# Tests review-items.sh --unanswered and --all against a stub gh on PATH.
 # Run: bash review-items.test.sh
 set -euo pipefail
 
@@ -37,4 +37,26 @@ bot-replied true u2
 person-replied false u2,u3'
 diff <(echo "$want") <(threads true)
 diff /dev/null <(threads false)
+
+# --all keeps every thread and people's text, and strips and cuts what bots write.
+# shellcheck disable=SC2016 # jq source
+jq -n '
+  def by($who; $type; $url; $body): {author: {login: $who, __typename: $type}, url: $url, body: $body};
+  def prompt: "<details>\n<summary><b>Prompt to fix</b></summary>\n<details>x</details>\nNOISE</details>";
+  def thread($path; $resolved; $c): {path: $path, line: 1, isResolved: $resolved, isOutdated: false, comments: {nodes: $c}, recent: {nodes: $c}};
+  {data: {repository: {pullRequest: {
+    reviewThreads: {totalCount: 2, nodes: [
+      thread("done"; true; [by("rabbit"; "Bot"; "u0"; "<!-- id -->\n<b>Bug</b> a < b\n<details><summary>Why</summary>kept</details>" + prompt)]),
+      thread("open"; false; [by("rabbit"; "Bot"; "u1"; "x" * 3000), by("ann"; "User"; "u2"; "<b>mine</b>" + "y" * 3000)])]},
+    comments: {nodes: [by("ann"; "User"; "u3"; "hi")]},
+    reviews: {nodes: [by("ann"; "User"; "u4"; "") + {state: "COMMENTED"}, by("ann"; "User"; "u5"; "") + {state: "APPROVED"}]}}}}}' >"$DATA"
+want='done true u0 17 "Bug a < b\nWhykept"
+open false u1 2024 "xxxxx"
+open false u2 3011 "<b>mi"
+u3 hi
+u5 APPROVED'
+diff <(echo "$want") <(bash "$script" o r 1 --all | jq -r '
+  (.threads[] | . as $t | .comments[]
+    | "\($t.path) \($t.isResolved) \(.url) \(.body | length) \(.body | if length > 100 then .[:5] else . end | tojson)"),
+  (.comments[] | "\(.url) \(.body)"), (.reviews[] | "\(.url) \(.state)")')
 echo ok
