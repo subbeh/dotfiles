@@ -24,6 +24,10 @@ When the user names a ref, skip the confirmation and follow the workflow below.
 
 **Under agent-manager**, run `/tasks-pickup <ref>` instead of step 4 or the workflow
 below: the task gets a worker session of its own, which sets the task's status.
+The same goes for a fix or feature that comes up in conversation, such as a bug
+you just diagnosed: once the user wants it, create the task, then run
+`/tasks-pickup <ref>` before changing any code in the repo. A session that is
+already a task's worker does its own task itself.
 
 ## Missing task details
 
