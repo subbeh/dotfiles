@@ -2,25 +2,37 @@
 
 ## Build and run
 
-The recipe is Capturing a TUI frame in `.github/CONTRIBUTING.md`, minus the outer tmux
-the user does not need: a throwaway `HOME` and a short `TMUX_TMPDIR`, since a
-socket path under the worktree runs past the 104-character limit.
-
-agent-manager also reads inherited `AGENT_MANAGER_*` and `XDG_*` variables
-before `HOME`, so drop them all and name the sandbox's config directory, or the
-PR's build opens the live `state.db`:
+Build into the sandbox, then run every command through `agent-manager.sh` beside
+this file, which gives it a home, config and tmux socket of its own:
 
 ```sh
 go build -o <sandbox>/agent-manager .
-mkdir -p <sandbox>/home <sandbox>/sock <sandbox>/config
-env -u TMUX $(env | sed -nE 's/^((AGENT_MANAGER|XDG)_[A-Za-z0-9_]*)=.*/-u \1/p') \
-  HOME=<sandbox>/home TMUX_TMPDIR=<sandbox>/sock \
-  AGENT_MANAGER_CONFIG_DIR=<sandbox>/config <sandbox>/agent-manager
+bash <skill-dir>/repos/agent-manager.sh <sandbox>
 ```
 
 `CLAUDE_CONFIG_DIR` stays inherited, so Claude sessions there use the user's
 login and live Claude config. A throwaway `HOME` has no other CLI logins, so
 another agent CLI asks to sign in.
+
+## Scenarios without a real agent
+
+With `--stub` after the sandbox, `claude` is a fake that rests at its prompt.
+Start a manager, then spawn against it:
+
+```sh
+bash <skill-dir>/repos/agent-manager.sh <sandbox> --stub serve >><sandbox>/serve.log 2>&1 &
+bash <skill-dir>/repos/agent-manager.sh <sandbox> --stub spawn --tool claude --name bravo --directory <sandbox>/home
+```
+
+- Set up a state the CLI cannot reach by writing to `<sandbox>/config/state.db`.
+- A second `serve` on the same sandbox is refused: stop the first one before it.
+- To read frames, run the TUI in an outer tmux with `TMUX_TMPDIR=<sandbox>/sock`,
+  as Capturing a TUI frame in `.github/CONTRIBUTING.md` shows.
+
+## Tests
+
+Use `<sandbox>/t` as `TMUX_TMPDIR`, so clean up finds the sockets. The full
+`internal/ui` and `internal/execution` packages take 7 to 10 minutes with `-race`.
 
 ## Test plan
 

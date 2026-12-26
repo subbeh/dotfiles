@@ -190,11 +190,12 @@ the change.
 
 ## 6. Run it
 
-Three checks. Report one you skipped as skipped, with the reason.
+Four checks. Report one you skipped as skipped, with the reason.
 
-- **Touched packages**: run the format, lint and test commands the repo's agent
-  docs name, with their environment, on the packages the PR touches. CI covers
-  the full suite.
+- **Tests**: where the repo's own CI passed on the reviewed head, run only the
+  tests the PR adds or changes. Otherwise run the format, lint and test commands
+  the repo's agent docs name, with their environment, on the packages the PR
+  touches.
 - **New tests on the base**: the tests the PR adds or changes must fail without
   its change. Check the base out beside the sandbox, put the PR's test files on
   top and run them there:
@@ -209,6 +210,10 @@ Three checks. Report one you skipped as skipped, with the reason.
   there too, undo just the fix, and run it again. Then put the base back with
   `git -C <sandbox>-base/src reset --hard`: the next check builds from it, and
   step 10 keeps a base with edits in it.
+- **Undo each guard**: in a copy of the head under the sandbox
+  (`mkdir -p <sandbox>/undo-<n> && git archive HEAD | tar -x -C <sandbox>/undo-<n>`),
+  undo one condition or safeguard the PR adds and run its tests. Each one undone
+  must turn a test red; one that stays green is untested, and that is a finding.
 - **Before and after**: build the base from `<sandbox>-base/src` with step 5's
   recipe and `<sandbox>-base` as its sandbox. Run the same scenario in both
   builds and note what differs, in numbers where the PR claims any.
@@ -285,12 +290,24 @@ hasn't read the code follows: what happens to a user, not files or function
 names. Say so when an approval still waits for CI or for the maintainer (the
 approval rules below).
 
-Then ask with `AskUserQuestion` what to do next: draft the review with this
-verdict (recommended), explain the findings (each with file, line and the key
+Then ask with `AskUserQuestion` what to do next: act on this verdict
+(recommended), explain the findings (each with file, line and the key
 hunk), or, for a visible change, try it first with step 5's test plan and run
 command. The user can also overrule the verdict here.
 
-Once they choose to draft, write the review, without posting:
+The first option's label and description say exactly what reaches the PR and
+what stays local:
+
+- **Approve**, once the approval rules below allow it: "Approve" posts the
+  review with the body `Approved.` and no comments. Picking it approves that
+  text, so post it with step 9's command.
+- **Approve with notes**: the same, and the notes go into one local task with
+  the `aven` skill. Each posted note opens a conversation, which blocks the merge
+  where the repo requires them resolved. Offer "Approve and post the notes" as a
+  separate option.
+- **Request changes** and **don't merge**: "Draft the review".
+
+For a review with more text than `Approved.`, write it without posting:
 
 - **Event**: `APPROVE` for both approve verdicts, `REQUEST_CHANGES` for request
   changes, `COMMENT` for don't merge and where the approval rules below hold an
@@ -298,8 +315,8 @@ Once they choose to draft, write the review, without posting:
 - **Summary**: a few plain sentences: what you checked and ran, what you
   skipped.
 - **Inline comments**: file, line, comment. One finding per comment, phrased
-  as what to change and why. Every blocker, plus at most the three most useful
-  notes, each starting with "Optional:".
+  as what to change and why. Every blocker. Notes only when the user chose to
+  post them: at most the three most useful, each starting with "Optional:".
 - **Tone**: polite, concise and decisive. No pleasantries ("thanks for
   this", "great work") and no deference ("maybe consider", "does that sound
   OK?").
@@ -321,8 +338,11 @@ Approval rules:
 
 ## 9. Post it
 
-Show the user the exact text, summary and inline comments, and post it only
-once they approve it. Any later edit needs their approval again.
+Show the user the exact text, summary and inline comments, then ask with
+`AskUserQuestion` whether to post it, with options that name what gets posted:
+all of it, the verdict without the inline comments, or nothing. Post only what
+the chosen option names. When a typed answer leaves open which parts to post, ask
+again. Any later edit needs their approval again.
 
 `<head>` is the commit you reviewed (`git rev-parse HEAD`). When
 `gh pr view <N> --json headRefOid` shows another one, the author pushed
