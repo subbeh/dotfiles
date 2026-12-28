@@ -17,5 +17,6 @@ zstyle ':fzf-tab:*' popup-smart-tab no
 
 # Render fzf-tab completions in a floating tmux popup (falls back to inline fzf
 # when not inside tmux). Requires tmux >= 3.2.
-zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
+# agent-manager attaches in control mode, where tmux silently ignores popups.
+[[ $TMUX == */agentmgr,* ]] || zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
 zstyle ':fzf-tab:complete:cd:*' popup-pad 30 0
