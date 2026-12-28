@@ -124,6 +124,8 @@ profiles:
       - terminal-browser
     variables:
       workspaceDir: "/data/workspace"
+      sshKeys:
+        - github-ssh-key
 
 hooks:
   shell-reload:

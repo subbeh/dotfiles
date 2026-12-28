@@ -36,6 +36,7 @@ variables:
       HERMES_OPS_OPNSENSE_SECRET: [opnsense.sbbh.cloud, field, ops-api-secret]
       HERMES_OPS_SEMAPHORE_TOKEN: [semaphore.vps.sbbh.cloud, field, hermes-ops-api-token]
       HERMES_TAVILY_API_KEY: [tavily.com, field, hermes-api-key]
+      HOME_OPS_SSH_PUBLIC_KEY: [home-ops-ssh-key, ssh, public]
       HOMEPAGE_CWA_PASSWORD: [calibre.sbbh.cloud, field, homepage-password]
       HOMEPAGE_OPNSENSE_KEY: [opnsense.sbbh.cloud, field, monitoring-api-key]
       HOMEPAGE_OPNSENSE_SECRET: [opnsense.sbbh.cloud, field, monitoring-api-secret]
