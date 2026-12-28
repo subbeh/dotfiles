@@ -4,7 +4,15 @@
 	email = gpg@sbbh.cloud
 	name = Steven Terwindt
 	username = subbeh
+{{- if eq .Profile "devbox" }}
+	signingkey = ~/.ssh/keys.d/id_github-ssh-key
+
+# The GPG key isn't there
+[gpg]
+	format = ssh
+{{- else }}
 	signingkey = {{ index .Vars.gpgKeys 0 }}
+{{- end }}
 
 [sendemail]
 	from = Steven Terwindt <steven@sbbh.cloud>

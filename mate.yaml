@@ -35,29 +35,13 @@ ignore:
 
 sources:
   - core
-  - agent-manager
-  - atuin
-  - aven
-  - bitwarden
-  - agents
   - ops
   - eza
   - fd
-  - firefox
   - fzf
   - git
-  - gnupg
-  - home-ops
-  - k9s
-  - kitty
-  - nvim
   - ripgrep
-  - ssh
-  - television
-  - starship
   - statemate
-  - syncthing
-  - terminal-browser
   - tmux
   - vifm
   - yazi
@@ -65,9 +49,29 @@ sources:
 
 # Profiles for machine-specific configuration
 profiles:
+  workstation:
+    sources:
+      - agent-manager
+      - atuin
+      - aven
+      - bitwarden
+      - agents
+      - firefox
+      - gnupg
+      - home-ops
+      - k9s
+      - kitty
+      - nvim
+      - television
+      - ssh
+      - starship
+      - syncthing
+      - terminal-browser
+
   linux:
     detection:
       os: linux
+
   macos:
     detection:
       os: darwin
@@ -76,8 +80,9 @@ profiles:
     variables:
       workspaceDir: "/Users/Shared/data/workspace"
       configHome: "~/Library/Application Support"
+
   personal:
-    extends: linux
+    extends: [workstation, linux]
     detection:
       command: "test -f /etc/arch-release"
     sources:
@@ -93,8 +98,9 @@ profiles:
         - github-ssh-key
         - home-ops-ssh-key
         - aur-ssh-key
+
   work:
-    extends: macos
+    extends: [workstation, macos]
     detection:
       user: steven.terwindt
     sources:
@@ -104,6 +110,20 @@ profiles:
         - laptop-work-ssh-key
         - github-ssh-key
         - home-ops-ssh-key
+
+  devbox:
+    extends: linux
+    detection:
+      command: "test -f /.dockerenv"
+    sources:
+      - agent-manager
+      - agents
+      - aven
+      - nvim
+      - ssh
+      - terminal-browser
+    variables:
+      workspaceDir: "/data/workspace"
 
 hooks:
   shell-reload:

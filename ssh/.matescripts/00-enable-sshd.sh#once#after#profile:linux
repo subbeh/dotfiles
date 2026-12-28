@@ -3,4 +3,7 @@
 
 set -euo pipefail
 
+# No systemd in the devbox
+[[ -d /run/systemd/system ]] || exit 0
+
 sudo systemctl enable --now sshd.service

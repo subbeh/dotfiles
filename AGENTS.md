@@ -18,8 +18,9 @@ is a dev build and may be ahead — say so if a feature you need only exists the
 | `install.sh` | bootstrap for a new machine — keep `README.md` in sync with it |
 | `TODO.md` | gitignored scratch backlog. Read it, tick off what you fix, add new items |
 
-Profiles: `linux`, `macos`, `personal` (Arch), `work` (macOS). `personal` and
-`work` add their own `sources:` on top of the base list.
+Profiles: `linux`, `macos`, `personal` (Arch), `work` (macOS), `devbox` (the
+agent-manager container on the vps). `personal` and `work` also extend `workstation`; each profile
+adds its own `sources:` on top of the base list.
 
 **Edit the source in this repo, never the deployed file in `~`.** Reading `~` (or
 `mate managed`) to diagnose current state is fine; writing there is not — the next
