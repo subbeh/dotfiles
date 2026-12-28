@@ -37,8 +37,8 @@ When none matches, ask the user where the task lives.
 
 ## aven
 
-Run `aven prime` once before the first aven operation: it carries aven's rules
-(task refs stay out of commits and PRs) and the open work.
+Run `aven skill` once before the first aven operation, unless `/aven` is already
+loaded: it carries aven's rules (task refs stay out of commits and PRs).
 
 - **In progress**: `aven list --status active`
 - **Open**: `aven list --ready`, leaving out `active` tasks

@@ -42,4 +42,8 @@ question when the tool isn't available):
 
 ---
 
+Where the primer below differs, these rules win: titles are
+`type(scope): subject`, and a task's worker never sets `done` or `canceled`; it
+reports them.
+
 !`aven prime 2>&1 || echo "aven prime failed: run it yourself and follow its output."`
