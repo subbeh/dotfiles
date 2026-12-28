@@ -72,7 +72,6 @@ profiles:
     detection:
       os: darwin
     sources:
-      - aerospace
       - macos
     variables:
       workspaceDir: "/Users/Shared/data/workspace"
