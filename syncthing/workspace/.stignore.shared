@@ -23,7 +23,8 @@ node_modules/
 // is the shared layout (agent-manager, worktrunk); .worktrees/ is Claude Code's.
 *-worktrees/
 .worktrees/
-**/.git/worktrees/
+// No trailing slash: "dir/" ignores only the contents, so deleting dir still syncs and fails.
+**/.git/worktrees
 
 (?d)__pycache__
 (?d).DS_Store
