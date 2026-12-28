@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# description: Sync the subbeh/aven fork with upstream, then build and install it (Linux)
+# description: Sync the subbeh/aven fork with upstream, then build and install it and restart the daemon (Linux)
 
 set -euo pipefail
 
@@ -58,6 +58,12 @@ install -m 0755 "$src/target/release/aven" "$staged_binary"
 mv -fT -- "$staged_binary" "$install_dir/aven"
 staged_binary=''
 echo "Installed $install_dir/aven from $fork@$commit. Run this script again to update."
+
+# A running daemon keeps using the old binary until it restarts.
+if systemctl --user is-active --quiet aven-daemon.service; then
+  systemctl --user restart aven-daemon.service
+  echo 'Restarted aven-daemon.'
+fi
 
 if [[ :$PATH: != *":$install_dir:"* ]]; then
   # shellcheck disable=SC2016 # Print a literal $PATH for the shell profile.
