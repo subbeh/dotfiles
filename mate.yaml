@@ -35,38 +35,38 @@ ignore:
 
 sources:
   - core
-  - ops
-  - eza
-  - fd
-  - fzf
-  - git
-  - ripgrep
   - statemate
-  - tmux
-  - vifm
-  - yazi
-  - zsh
 
 # Profiles for machine-specific configuration
 profiles:
   workstation:
     sources:
       - agent-manager
+      - agents
       - atuin
       - aven
       - bitwarden
-      - agents
+      - eza
+      - fd
       - firefox
+      - fzf
+      - git
       - gnupg
       - home-ops
       - k9s
       - kitty
       - nvim
-      - television
+      - ops
+      - ripgrep
       - ssh
       - starship
       - syncthing
+      - television
       - terminal-browser
+      - tmux
+      - vifm
+      - yazi
+      - zsh
 
   linux:
     detection:
@@ -119,13 +119,18 @@ profiles:
       - agent-manager
       - agents
       - aven
-      - nvim
+      - git
+      - ops
       - ssh
       - terminal-browser
+      - zsh
     variables:
       workspaceDir: "/data/workspace"
       sshKeys:
         - github-ssh-key
+    env:
+      NPM_CONFIG_PREFIX: ~/.local/share/npm
+      PATH: ~/.local/bin:~/.local/share/npm/bin:$PATH
 
 hooks:
   shell-reload:
@@ -140,7 +145,7 @@ hooks:
     match:
       - ".config/tmux/**"
     do:
-      - run: tmux-reload
+      - run: command -v tmux-reload >/dev/null || exit 0; tmux-reload
 
   mise-install:
     match:
