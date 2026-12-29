@@ -16,8 +16,8 @@ rows halfway. Model and effort are independent (a small, risky fix can be
 | Model | Pick when | Example |
 |---|---|---|
 | `model-haiku` | the edit is fully specified and mechanical: rename a term, move text, fix a typo, add a line the task spells out. No judgement, no tests, nothing live | rename a label in every skill file |
-| `model-sonnet` | one area, an existing pattern to follow, clear acceptance: docs, a keymap or config tweak, a small script fix, research or "find whether / decide" | DOT-Q8WR (yank to end of line with Y in copy mode), DOT-RP67 (name tasks by ref and title in task skills) |
-| `model-opus` | code with tests or a contract between scripts; any live change or Deploy on a Host; secrets or security; open design questions; a mistake that is costly to spot | DOT-416N (build the orchestrator's table from one tasks-board script), DOT-99W5 (stop blink.cmp's Rust build from blocking nvim start) |
+| `model-sonnet` | one area, an existing pattern to follow, clear acceptance: docs, a keymap or config tweak, a small script fix | DOT-Q8WR (yank to end of line with Y in copy mode), DOT-RP67 (name tasks by ref and title in task skills) |
+| `model-opus` | research or "find whether / decide"; code with tests or a contract between scripts; any live change or Deploy on a Host; secrets or security; open design questions; a mistake that is costly to spot | DOT-416N (build the orchestrator's table from one tasks-board script), DOT-99W5 (stop blink.cmp's Rust build from blocking nvim start) |
 
 | Effort | Pick when | Example |
 |---|---|---|
