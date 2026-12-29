@@ -4,7 +4,7 @@
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/cleanup.sh"
-tmp=$(mktemp -d)
+tmp=$(cd "$(mktemp -d)" && pwd -P) # git prints resolved paths, and /var is a link on macOS
 repo=$tmp/${tmp##*/} # a unique name keeps the sandboxes apart from real ones
 sandbox=/tmp/review-${tmp##*/}
 bystander=
@@ -39,7 +39,11 @@ review 7
 review 8
 
 # 7 is clean, and its app still runs; another PR's app must survive.
-for n in 7 8; do cp "$(command -v sleep)" "$sandbox-$n/app"; done
+# macOS kills a copied system binary until it is re-signed.
+for n in 7 8; do
+  cp "$(command -v sleep)" "$sandbox-$n/app"
+  [[ $OSTYPE != darwin* ]] || codesign -fs - "$sandbox-$n/app" 2>/dev/null
+done
 "$sandbox-7/app" 300 & app=$!
 "$sandbox-8/app" 300 & bystander=$!
 sleep 0.2
@@ -48,7 +52,7 @@ out=$(cd "$repo" && bash "$script" 7)
 removed $sandbox-7-base
 removed am/review-pr-7" ]] || fail "clean review: $out"
 [[ ! -e $sandbox-7 && ! -e $sandbox-7-base ]] || fail "sandbox 7 left"
-[[ $(git -C "$repo" worktree list | wc -l) == 2 ]] || fail "worktree 7 left"
+(($(git -C "$repo" worktree list | wc -l) == 2)) || fail "worktree 7 left"
 ! git -C "$repo" show-ref --quiet refs/heads/am/review-pr-7 || fail "branch 7 left"
 ! kill -0 "$app" 2>/dev/null || fail "app 7 still running"
 kill -0 "$bystander" || fail "app 8 was stopped"
@@ -62,7 +66,7 @@ out=$(cd "$tmp/wt" && bash "$script" 8)
 [[ $out == *"kept am/review-pr-8: checked out in $tmp/wt"* ]] || fail "checked-out branch: $out"
 git -C "$repo" worktree remove "$tmp/wt"
 out=$(cd "$repo" && bash "$script" 8)
-[[ $out == "kept $src: uncommitted a.go
+[[ $out == "kept $(cd "$src" && pwd -P): uncommitted a.go
 kept am/review-pr-8: 1 commits not in the fetched PR head" ]] || fail "unsaved work: $out"
 [[ $(cat "$src/a.go") == mine ]] || fail "edit lost"
 git -C "$repo" show-ref --quiet refs/heads/am/review-pr-8 || fail "commit lost"
