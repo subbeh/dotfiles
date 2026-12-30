@@ -110,6 +110,10 @@
       "rev": "f0b53692ffae53647b2cfd2627e8d9254994fa04",
       "src": "https://github.com/folke/snacks.nvim"
     },
+    "statemate.nvim": {
+      "rev": "20e57ce400497ac8fbbd0e38a055c395e61e7aec",
+      "src": "https://github.com/subbeh/statemate.nvim"
+    },
     "treesj": {
       "rev": "9f349ba62c524f065d6f43254d731ddf8319b9bf",
       "src": "https://github.com/Wansmer/treesj"
