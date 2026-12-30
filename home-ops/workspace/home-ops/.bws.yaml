@@ -28,8 +28,6 @@ variables:
       HERMES_GOOGLE_HEALTH_CLIENT_ID: [steven001@gmail.com, field, health-client-id]
       HERMES_GOOGLE_HEALTH_CLIENT_SECRET: [steven001@gmail.com, field, health-client-secret]
       HERMES_GOOGLE_HEALTH_REFRESH_TOKEN: [steven001@gmail.com, field, health-refresh-token]
-      HERMES_LANGFUSE_PUBLIC_KEY: [langfuse.com, field, hermes-public-key]
-      HERMES_LANGFUSE_SECRET_KEY: [langfuse.com, field, hermes-secret-key]
       HERMES_OPENCODE_GO_API_KEY: [opencode.ai, field, hermes-api-key]
       HERMES_OPENGYM_MCP_TOKEN: [opengym.vps.sbbh.cloud, field, hermes-token]
       HERMES_OPS_OPNSENSE_KEY: [opnsense.sbbh.cloud, field, ops-api-key]
