@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# description: Trim the pacman package cache
+
+set -euo pipefail
+
+command -v paccache &>/dev/null || exit 0
+sudo paccache -rk2
+sudo paccache -ruk0
