@@ -5,11 +5,13 @@
 # unreviewed first, then oldest. Looks at PRs by others that request your
 # review or that you reviewed before. Row fields: pr, author, reviewed=yes (you
 # reviewed the current head), mergeable=unknown (GitHub hadn't worked it out)
-# only when they apply, and title. Header: repo, open (PRs looked at), ready, and per
+# and ci=approval (its only reason is ci_approval; these come after the ready
+# ones) only when they apply, and title. Header: repo, open (PRs looked at), ready, and per
 # reason the PRs left out, as <count>(<numbers>); one PR can have several
 # reasons. waiting: the body says another PR must merge first and that one is
 # still open, as <number>-><the ones it waits for>. ci_missing: nothing but
-# CodeRabbit reported, or a workflow awaits approval. feedback: an unresolved
+# CodeRabbit reported. ci_approval: a workflow run waits for someone with write
+# access to approve it. feedback: an unresolved
 # thread, a standing changes-requested review, or a comment the author hasn't
 # answered; your own feedback counts only until the author pushes or replies.
 # maintainer: a changed path whose CODEOWNERS entry names neither you nor a team
@@ -51,7 +53,7 @@ query='query($q: String!, $owner: String!, $repo: String!, $endCursor: String) {
     nodes { ... on PullRequest {
       id number title body isDraft mergeable headRefOid author { login }
       commits(last: 1) { nodes { commit { id committedDate
-        checkSuites(first: 100) { nodes { conclusion } }
+        checkSuites(first: 100) { nodes { conclusion app { slug } } }
         statusCheckRollup { checks: '"${checks/AFTER/}"' } } } }
       threads: '"${threads/AFTER/}"'
       files: '"${files/AFTER/}"'
@@ -144,13 +146,15 @@ def prerequisites($repo):
   | (.opinions.nodes | map(select(.state == "APPROVED") | {key: who, value: .submittedAt}) | from_entries) as $approved
   | .reviewed = any(.reviews.nodes[]; who == $me and .state != "PENDING" and .commit.oid == $p.headRefOid)
   | .waits = [prerequisites($repo)[] | select(. != $p.number and IN($open[]))]
+  | any(.commit.checkSuites.nodes[]; .conclusion == "ACTION_REQUIRED" and .app.slug == "github-actions") as $held
   | .out = [
       (select(.isDraft) | "draft"),
       (select(.waits != []) | "waiting"),
       (select(any($checks[]; if .context then .state == "PENDING" or .state == "EXPECTED" else .status != "COMPLETED" end)) | "ci_pending"),
       (select(any($checks[]; if .context then .state == "FAILURE" or .state == "ERROR"
           else .status == "COMPLETED" and (.conclusion | IN("SUCCESS", "NEUTRAL", "SKIPPED") | not) end)) | "ci_failed"),
-      (select(all($checks[]; is_coderabbit) or any(.commit.checkSuites.nodes[]; .conclusion == "ACTION_REQUIRED")) | "ci_missing"),
+      (select(all($checks[]; is_coderabbit) and ($held | not)) | "ci_missing"),
+      (select($held) | "ci_approval"),
       (select(.mergeable == "CONFLICTING") | "conflict"),
       (select(
           any(.threads.nodes[] | select(.isResolved | not);
@@ -167,15 +171,17 @@ def prerequisites($repo):
     ]
 ] as $prs
 | ($prs | map(select(.out == []))) as $ready
+| ($prs | map(select(.out == ["ci_approval"]))) as $held
 | ([ "repo=\($repo)", "open=\($prs | length)", "ready=\($ready | length)",
-    (("draft", "waiting", "ci_pending", "ci_failed", "ci_missing", "conflict", "feedback", "maintainer") as $why
+    (("draft", "waiting", "ci_pending", "ci_failed", "ci_missing", "ci_approval", "conflict", "feedback", "maintainer") as $why
       | $prs | map(select(.out | index($why))
           | "#\(.number)" + if $why == "waiting" then "->" + (.waits | map("#\(.)") | join("+")) else "" end)
       | "\($why)=\(length)" + if length > 0 then "(\(join(",")))" else "" end)
   ] | join(" ")),
-( $ready | sort_by(.reviewed, .number)[]
+( $ready, $held | sort_by(.reviewed, .number)[]
   | [ "pr=\(.number)", "author=\(who)",
       (select(.reviewed) | "reviewed=yes"),
       (select(.mergeable == "UNKNOWN") | "mergeable=unknown"),
+      (select(.out != []) | "ci=approval"),
       "title=\(.title | @json)"
     ] | join(" ") )' "$tmp/board"

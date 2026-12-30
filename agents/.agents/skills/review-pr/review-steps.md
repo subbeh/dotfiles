@@ -13,10 +13,12 @@ fork PR's commits are on no branch of the PR's repo.
 `<remote>` is the one in `git remote -v` that points at the PR's repo (the
 owner and name in `gh pr view <N> --json url`). That is not `origin` when
 `origin` is the user's fork; when none matches, add the repo as `upstream`.
+`<branch>` is the worktree's current branch. The checkout refuses to overwrite
+uncommitted changes: show the user what is there.
 
 ```sh
 git fetch <remote> <base branch> +pull/<N>/head:refs/remotes/<remote>/pr/<N>
-git reset --hard <remote>/pr/<N>
+git checkout --no-track -B <branch> <remote>/pr/<N>
 ```
 
 ## 4. Read the PR
@@ -52,9 +54,10 @@ gh api "repos/{owner}/{repo}/actions/runs?head_sha=$(git rev-parse HEAD)" \
   -q '.workflow_runs[] | select(.conclusion == "action_required") | .name'
 ```
 
-When it prints any and the diff is safe, give the user the PR's URL and ask
-them to click "Approve workflow run" there; the click is theirs. Go on
-meanwhile: only the verdict needs CI's result.
+When it prints any and the diff is safe, ask with `AskUserQuestion` whether to
+approve the runs, and on yes run **Approve CI** in
+[`../sync-prs/SKILL.md`](../sync-prs/SKILL.md). Go on meanwhile: only the verdict
+needs CI's result.
 
 In **build** mode, go on to step 5. Otherwise also:
 

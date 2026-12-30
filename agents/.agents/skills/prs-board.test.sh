@@ -49,6 +49,7 @@ def pr($n; change): {number: $n, id: "PR\($n)", title: "title of \($n)", body: "
     comments: {nodes: [comment("coderabbitai"; "11"; "<!-- This is an auto-generated comment: summarize by coderabbit.ai -->")]}}
   | change;
 def checks: .commits.nodes[0].commit.statusCheckRollup.checks;
+def held: .commits.nodes[0].commit.checkSuites.nodes += [{conclusion: "ACTION_REQUIRED", app: {slug: "github-actions"}}];
 def board($more): {data: {viewer: {login: "me"},
   repository: {nameWithOwner: "o/r", owner: {member: {nodes: [{combinedSlug: "o/reviewers"}]}, admin: {nodes: []}},
     github: {text: "# comment\n* @boss @o/reviewers\n/.github/ @boss # inline\n/.github/workflows/ @boss @O/Reviewers\n*.lock @boss\n/docs/* @boss\n"},
@@ -62,7 +63,7 @@ jq -n "$defs"'[
   pr(4; checks.nodes += [run("e2e"; null) | .status = "QUEUED"]),
   pr(5; checks.nodes += [run("e2e"; "FAILURE")]),
   pr(6; checks.nodes = [rabbit]),
-  pr(7; .commits.nodes[0].commit.checkSuites.nodes += [{conclusion: "ACTION_REQUIRED"}]),
+  pr(7; held),
   pr(8; .mergeable = "CONFLICTING"),
   pr(9; .mergeable = "UNKNOWN"),
   pr(10; .mergeable = "UNKNOWN"),
@@ -70,7 +71,9 @@ jq -n "$defs"'[
   pr(12; .opinions.nodes += [opinion("bob"; "CHANGES_REQUESTED"; "09")]),
   pr(13; .comments.nodes += [comment("bob"; "12"; "why?")]),
   pr(14; .reviews.nodes = [review("coderabbitai"; "COMMENTED"; "12"; "finding"; "head")]),
-  pr(15; .files.nodes += [{path: ".github/dependabot.yml"}])
+  pr(15; .files.nodes += [{path: ".github/dependabot.yml"}]),
+  # Held runs: 7 has no other reason, 16 also conflicts.
+  pr(16; held | checks.nodes = [rabbit] | .mergeable = "CONFLICTING")
 ] | board(true)' >"$tmp/page1.json"
 jq -n "$defs"'[
   # Answered or settled feedback leaves these ready.
@@ -104,7 +107,7 @@ pages files '{page: conn}' '{"path":"a"}' '{"path":".github/CODEOWNERS"}'
 pages checks '{statusCheckRollup: {page: conn}}' "$(t 'run("a"; "SUCCESS")')" "$(t 'run("b"; "FAILURE")')"
 
 out=$(bash "$script")
-want='repo=o/r open=30 ready=10 draft=1(#3) waiting=2(#40->#90+#91,#41->#90) ci_pending=1(#4) ci_failed=2(#5,#32) ci_missing=2(#6,#7) conflict=2(#8,#9) feedback=6(#11,#12,#13,#14,#23,#30) maintainer=4(#15,#26,#27,#31)
+want='repo=o/r open=31 ready=10 draft=1(#3) waiting=2(#40->#90+#91,#41->#90) ci_pending=1(#4) ci_failed=2(#5,#32) ci_missing=1(#6) ci_approval=2(#7,#16) conflict=3(#8,#9,#16) feedback=6(#11,#12,#13,#14,#23,#30) maintainer=4(#15,#26,#27,#31)
 pr=1 author=ann title="title of 1"
 pr=10 author=ann mergeable=unknown title="title of 10"
 pr=20 author=ann title="title of 20"
@@ -114,7 +117,8 @@ pr=24 author=ann title="title of 24"
 pr=25 author=ann title="title of 25"
 pr=42 author=ann title="title of 42"
 pr=43 author=ann title="title of 43"
-pr=2 author=ann reviewed=yes title="title of 2"'
+pr=2 author=ann reviewed=yes title="title of 2"
+pr=7 author=ann ci=approval title="title of 7"'
 diff <(echo "$want") <(echo "$out") || {
   echo "FAIL: < wanted, > got"
   exit 1
