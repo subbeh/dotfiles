@@ -124,6 +124,19 @@ only when it's typed in their own session. Name the session to attach to instead
 After sending, run `agent-manager message-status <message id>`. `held` means
 the worker is at a dialog, so tell the user to answer it there.
 
+### Watch the open PRs
+
+When the user asks to monitor their PRs, run
+`python3 <skill-dir>/../tasks_prs_watch.py` from the repo in the background
+(Bash `run_in_background`). It exits once something changed, printing one line
+per change; its docstring lists them. Act on those lines, then start it again,
+until the user says to stop.
+
+- New feedback, failed CI or a merge conflict: read it, then send the PR's
+  worker the points with `agent-manager send`, as a review note, not a go-ahead.
+- `MERGED`: ping the worker to report `done`, then **Close a task**.
+- `GREEN`, `BEHIND` and `APPROVED`: report them; the user decides.
+
 ### Close a task
 
 In the worker's directory, `git status --porcelain` is empty, and its commits
