@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Usage: tasks-board.sh [<epic ref>]
+# Usage: tasks-board.sh [<ref>]
 # Prints the task board for the repo's aven project, leaving out epic children
-# (an epic is run with its ref), or for one epic's children; run from the repo: a header line, then one key=value line per open task in
+# (an epic is run with its ref), for one epic's children, or for one task alone;
+# run from the repo: a header line, then one key=value line per open task in
 # pickup's order. Row fields: owner (self, "<name> in <group>" or -),
 # owned_elsewhere=yes (owner is another running session), claimed (a running
 # session the latest claim line names, other than the worker), worker and
@@ -15,7 +16,7 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 [[ $# -le 1 ]] || {
-  echo "usage: tasks-board.sh [<epic ref>]" >&2
+  echo "usage: tasks-board.sh [<ref>]" >&2
   exit 2
 }
 # shellcheck source=tasks-lib.sh
@@ -24,9 +25,15 @@ shopt -s inherit_errexit
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
 if [[ -n ${1:-} ]]; then
-  scope="epic $1"
-  children=$(av epic list "$1" --json | jq '[.children[] | select(.open) | .ref]')
-  tasks=$(av list --open --all-projects --json | jq --argjson c "$children" '[.[] | select(.ref | IN($c[]))]')
+  all=$(av list --open --all-projects --json)
+  if jq -e --arg r "$1" 'any(.[]; .ref == $r and (.is_epic | not))' <<<"$all" >/dev/null; then
+    scope="task $1"
+    refs=$(jq -n --arg r "$1" '[$r]')
+  else
+    scope="epic $1"
+    refs=$(av epic list "$1" --json | jq '[.children[] | select(.open) | .ref]')
+  fi
+  tasks=$(jq --argjson c "$refs" '[.[] | select(.ref | IN($c[]))]' <<<"$all")
 else
   tasks=$(av list --open --json 2>"$err" | jq '[.[] | select(.epic_parent == null)]') || {
     cat "$err" >&2

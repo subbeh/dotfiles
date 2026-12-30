@@ -61,12 +61,13 @@ worker to report `done`, then close it) or asks for a fix (ping its worker).
 
 Act on the answer (step 7), then go back to step 5.
 
-A user turn starting with `[tasks]` is a worker's ping. Run step 5 first, then
-compare the ping's `<state>: <line>` with the task's `report`
-(`<state> - <line>`): when they differ, the ping is stale, so acknowledge it in
-one line and stop there. A current `landing` or `waiting` ping gets its table
-row and nothing else, per the top of this step. Otherwise continue here and
-recommend that task first.
+A user turn starting with `[tasks]` is a worker's ping. Get that task's row
+alone with `bash <skill-dir>/../tasks-board.sh <ref>`, then compare the ping's
+`<state>: <line>` with the row's `report` (`<state> - <line>`): when they
+differ, the ping is stale, so acknowledge it in one line and stop there. A
+current `landing` or `waiting` ping gets its table row and nothing else, per the
+top of this step. Otherwise run step 5, continue here and recommend that task
+first.
 
 ## 7. Actions
 

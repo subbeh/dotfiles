@@ -175,6 +175,12 @@ has T-3 parent=T-E
 has T-3 'title="title of T-3"'
 lacks T-3 worker=t-
 
+# One task alone, as a ping names it.
+run T-1
+[[ $(head -1 <<<"$out") == 'scope="task T-1" '* ]] || fail "task header: $(head -1 <<<"$out")"
+[[ $(tail -n +2 <<<"$out" | cut -d' ' -f1) == T-1 ]] || fail "task rows: $out"
+has T-1 'report="landing - b"'
+
 if ((fails > 0)); then
   echo "$fails failed"
   exit 1
