@@ -19,7 +19,7 @@ case $1 in
 esac
 EOS
 # shellcheck disable=SC2016 # expands in the stub
-printf '#!/bin/sh\ncat "$SESSIONS"\n' >"$tmp/bin/agent-manager"
+printf '#!/bin/sh\n[ "$2" = --archived ] && exec cat "$SESSIONS"\njq "map(select(.archived | not))" "$SESSIONS"\n' >"$tmp/bin/agent-manager"
 chmod +x "$tmp/bin/"*
 export PATH="$tmp/bin:$PATH"
 

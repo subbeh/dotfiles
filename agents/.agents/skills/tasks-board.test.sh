@@ -110,7 +110,7 @@ lacks() { [[ " $(row "$1") " != *" $2"* ]] || fail "$1 has '$2': $(row "$1")"; }
 
 run
 header=$(head -1 <<<"$out")
-want='scope="project demo" inbox=1 leases="/live/vps/hermes by t-1-a" strays=t-6-old(s6)'
+want='scope="project demo" inbox=1 leases="/live/vps/hermes by t-1-a"'
 [[ $header == "$want" ]] || fail "header: $header"
 order=$(tail -n +2 <<<"$out" | cut -d' ' -f1 | tr '\n' ' ')
 # T-3 is an epic child: only its epic's board shows it.

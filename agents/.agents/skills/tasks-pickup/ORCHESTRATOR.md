@@ -13,10 +13,9 @@ epic in epic scope:
 bash <skill-dir>/../tasks-board.sh [<epic ref>]
 ```
 
-Its first line holds the scope, the `inbox` count, the `/live/` leases (see
-**Live Services** in `../orchestration.md`) with their holders, and `strays`:
-archived sessions still running. Every other line is one open task in scope,
-in step 2's order, with its owner, worker session, the worker's status and the
+Its first line holds the scope, the `inbox` count and the `/live/` leases (see
+**Live Services** in `../orchestration.md`) with their holders. Every other
+line is one open task in scope, in step 2's order, with its owner, worker session, the worker's status and the
 latest `report`; the script's header comment lists every field.
 `owned_elsewhere=yes` marks a task whose owner is another session that is
 still running.
@@ -38,9 +37,7 @@ mention it in that row's last-report cell.
 Print one table from the board's rows: ref, priority, title, aven status,
 worker session, its model and effort, its state, last report, any `/live/` lease
 it holds, and `owned by <name>` where that applies. Mention
-it when more than 3 workers are `working` at once. When `strays` isn't `-`,
-name them: archive alone leaves a session running (agent-manager issue #915),
-and the user decides whether to kill them.
+it when more than 3 workers are `working` at once.
 
 When the board's `inbox` count is above 0, first ask with `AskUserQuestion` whether to
 triage it now. On yes, triage the inbox (step 7), then go back to step 5.
@@ -97,12 +94,11 @@ agent-manager spawn --name <ref>-<slug> --group <subgroup> --directory <repo> --
    `off`:
 
 ```sh
-agent-manager export --groups - 2>/dev/null | jq -r '.groups[] | select(.name=="<subgroup>") .worktree'
+agent-manager groups --json | jq -r '.[] | select(.path=="<subgroup>") | .worktree // ""'
 ```
 
    A subgroup with an empty value takes the
    nearest ancestor's non-empty value; empty all the way up means `--worktree`.
-   Don't use `agent-manager groups --json`: it reports null for an `off` group.
    Without a worktree the worker runs in the repo's checkout and shares it with
    the group's other workers, so each stages explicit paths and may
    `reserve_files` what it edits.
@@ -155,9 +151,8 @@ a new worker (`/tasks-takeover <ref>`, with a fresh worktree unless the group's 
 
 ### Start a successor
 
-For a `handover` report: kill, then archive, the worker (`agent-manager kill <id>`,
-then `agent-manager archive <id>`; archive alone leaves it running, agent-manager
-#915): the successor needs its worktree, so no `delete`. Then spawn the successor in its
+For a `handover` report: archive the worker (`agent-manager archive <id>`, which
+also stops it): the successor needs its worktree, so no `delete`. Then spawn the successor in its
 directory (its worktree, if it has one) with a new name, following the same rule
 (`<ref>-#<n>-<slug>` while the task's PR is open):
 

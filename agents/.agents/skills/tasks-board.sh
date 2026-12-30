@@ -10,8 +10,7 @@
 # (latest Report: note), and nighthawk (run id of the latest "Nighthawk run"
 # note: the task's worker when it has no session), pr (GitHub metadata), jira
 # (mirrored key), parent (epic ref), blocked,
-# epic, os=other, offer=yes (a start candidate) only when they apply. Header: scope, inbox count, /live/ leases and
-# strays (archived sessions of this repo still running).
+# epic, os=other, offer=yes (a start candidate) only when they apply. Header: scope, inbox count and /live/ leases.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -45,7 +44,6 @@ if command -v agent-manager >/dev/null; then
   sessions=$(agent-manager sessions --json)
   leases=$(agent-manager reservations --json)
 fi
-repo=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 case $(uname -s) in
   Darwin) other=arch ;;
   *) other=macos ;;
@@ -60,8 +58,7 @@ def rank($xs): . as $x | $xs | index($x) // length;
 | ($sessions | map(select(.running)) | map({key: "\(.name)\t\(.directory)", value: true}) | from_entries) as $running
 | [ "scope=\($scope | v)",
     "inbox=\($tasks | map(select(.status == "inbox")) | length)",
-    "leases=\($leases | map(select(.pattern | startswith("/live/")) | "\(.pattern) by \(.holder)") | join(", ") | v)",
-    "strays=\($sessions | map(select(.archived and .running and (.directory == $repo or (.directory | startswith($repo + "-worktrees/")))) | "\(.name)(\(.id))") | join(" ") | v)"
+    "leases=\($leases | map(select(.pattern | startswith("/live/")) | "\(.pattern) by \(.holder)") | join(", ") | v)"
   ] | join(" "),
 ( $tasks
   | sort_by((.status | rank(["active", "todo", "backlog", "inbox"])),
@@ -101,6 +98,6 @@ def rank($xs): . as $x | $xs | index($x) // length;
               and ($t.is_epic | not) and ($os | not)) | "offer=yes"),
       "title=\($t.title | @json)"
     ] | join(" ")
-)' --arg scope "$scope" --arg repo "$repo" --arg other "$other" \
+)' --arg scope "$scope" --arg other "$other" \
   --argjson tasks "$tasks" --slurpfile notesf <(printf '%s' "$notes") \
   --argjson sessions "$sessions" --argjson leases "$leases"

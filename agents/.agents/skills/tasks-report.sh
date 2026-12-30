@@ -43,7 +43,13 @@ fi
 
 if ! sessions=$(agent-manager sessions --json) ||
   ! match=$(jq -r --arg n "$name" --arg g "$group" \
-    "$tasks_jq"'live({name: $n, group: $g}) | map(.id) | "\(length) \(.[0] // "")"' <<<"$sessions"); then
+    "$tasks_jq"'
+    # The note names the owner; the spawner decides when that finds none or several, as after a rename.
+    (map(select(.self))[0].spawned_by) as $by
+    | live({name: $n, group: $g}) as $named
+    | map(select(.id == $by and .running and (.archived | not))) as $spawner
+    | (if ($named | length) != 1 and ($spawner | length) == 1 then $spawner else $named end)
+    | map(.id) | "\(length) \(.[0] // "")"' <<<"$sessions"); then
   echo "noted, ping failed: cannot list agent-manager sessions"
   exit 3
 fi

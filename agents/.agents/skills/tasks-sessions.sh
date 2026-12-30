@@ -30,7 +30,8 @@ worktrees=$(git worktree list --porcelain | jq -Rn '
     else . end)')
 sessions=[]
 if command -v agent-manager >/dev/null; then
-  sessions=$(agent-manager sessions --json)
+  # v0.51.0 has no --archived and lists archived sessions without it.
+  sessions=$(agent-manager sessions --archived --json 2>/dev/null) || sessions=$(agent-manager sessions --json)
 fi
 
 # tasks_of <id> <name> <dir> <branch>: a line "<ref> <status>" per task.

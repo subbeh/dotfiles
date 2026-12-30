@@ -87,6 +87,17 @@ unlogged "owner not running" "agent-manager send"
 check "ambiguous" 3 "noted, owner ambiguous: 2 sessions named tasks in dotfiles" "$tmp/plain" -- REF-1 "done" "x"
 unlogged "ambiguous" "agent-manager send"
 
+# The spawner is pinged when the note's name finds none or several, never over a single match.
+me() { printf '{"id":"me","name":"w","group":"dotfiles/tasks","running":true,"archived":false,"self":true,"spawned_by":"%s"}' "$1"; }
+{ decoys; session own renamed dotfiles true false; me own; } | sessions
+check "owner renamed" 0 "noted, pinged tasks in dotfiles (own)" "$tmp/plain" -- REF-1 "done" "x"
+{ session a tasks dotfiles true false; session b tasks dotfiles true false; me b; } | sessions
+check "ambiguous, spawner known" 0 "noted, pinged tasks in dotfiles (b)" "$tmp/plain" -- REF-1 "done" "x"
+{ session own tasks dotfiles true false; session old renamed dotfiles true false; me old; } | sessions
+check "taken over" 0 "noted, pinged tasks in dotfiles (own)" "$tmp/plain" -- REF-1 "done" "x"
+{ decoys; session gone renamed dotfiles false false; me gone; } | sessions
+check "spawner not running" 3 "noted, owner tasks in dotfiles not running" "$tmp/plain" -- REF-1 "done" "x"
+
 session own tasks dotfiles true false | sessions
 SEND_FAIL=1 check "send fails" 3 "noted, ping failed: no such session" "$tmp/plain" -- REF-1 "done" "x"
 
