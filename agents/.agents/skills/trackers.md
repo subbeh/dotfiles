@@ -81,10 +81,13 @@ the PR that implements it. `aven show <ref> --full --json` prints its metadata.
     when `gh repo view --json hasIssuesEnabled` is true; the issues are the
     union by number
   - `gh pr list --author @me --json number,title,url,headRefName`
-  - `gh api --paginate 'repos/{owner}/{repo}/notifications?participating=true'`
+  - `gh api --paginate 'repos/{owner}/{repo}/notifications?participating=true&all=true&since=<last sync>'`
     (`gh` fills the placeholders from the current repo; a page holds 50
     threads, so without `--paginate` a mention can fall behind pending review
-    requests): a GET, so nothing is marked read. Keep threads whose `reason` is `mention`,
+    requests): a GET, so nothing is marked read. `all=true` adds the threads the
+    user already read, which the endpoint leaves out by default. `<last sync>`
+    is the oldest `synced` among the project's open GitHub-mirrored tasks;
+    without one, drop `since`. Keep threads whose `reason` is `mention`,
     `team_mention` or `comment` and whose `subject.type` is `Issue` or
     `PullRequest`; the number is the last segment of `subject.url`, the
     key `issue` or `pr` by type, and the URL is
