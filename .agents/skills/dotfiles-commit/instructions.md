@@ -217,9 +217,11 @@ Free text in the dialog is the **Chat** action below.
    [optional body]
    ```
 4. Commit by path, so files another session has staged stay out:
-   `git commit -m "$(cat <<'EOF' ... EOF)" -- <files>`. When one file's changes are split over groups, that
-   would take the whole file: apply the trimmed patch with `git apply --cached` and commit without paths,
-   only when `git diff --cached --name-only` lists nothing outside the group
+   `DOTFILES_COMMIT_SKILL=1 git commit -m "$(cat <<'EOF' ... EOF)" -- <files>`. When one file's changes are
+   split over groups, that would take the whole file: apply the trimmed patch with `git apply --cached` and
+   run the same command without `-- <files>`, only when `git diff --cached --name-only` lists nothing
+   outside the group. The variable gets an agent's commit past the pre-commit hook: set it on this command
+   only, never with `export`
 5. Confirm `git show --stat HEAD` lists exactly the group's files
 6. Move to next group
 

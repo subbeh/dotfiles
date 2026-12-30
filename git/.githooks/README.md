@@ -16,10 +16,12 @@ This copies hooks from `git/.githooks/` to `.git/hooks/` in the dotfiles reposit
 
 ### pre-commit
 
-Scans staged changes for secrets using [gitleaks](https://github.com/gitleaks/gitleaks), and
-runs the skill tests when a skill is staged.
+Refuses agent commits made outside the `dotfiles-commit` skill, scans staged changes for secrets
+using [gitleaks](https://github.com/gitleaks/gitleaks), and runs the skill tests when a skill is staged.
 
 **Behavior:**
+- Refuses the commit when `CLAUDECODE`, `AI_AGENT`, `CODEX_THREAD_ID` or `AGENT_MANAGER_SESSION_ID`
+  is set, unless `DOTFILES_COMMIT_SKILL` is too; the skill sets it on its commit command
 - Scans only staged changes (`git diff --cached` piped to `gitleaks stdin`)
 - On a finding or a failed scan (gitleaks missing included), asks for confirmation in a terminal
   and blocks the commit without one

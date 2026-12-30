@@ -131,7 +131,10 @@ explicit paths and `reserve_files` contested files. A session in its own
 agent-manager worktree reads `.agents/docs/worktree.md` before running `mate` or
 landing.
 
-**Commit with the `/dotfiles-commit` skill.**
+**Agents commit only through the `/dotfiles-commit` skill**; the pre-commit hook
+refuses any other agent commit. Never set `DOTFILES_COMMIT_SKILL` outside the skill,
+and never pass `--no-verify` to get past the refusal. The skill's one `--no-verify`
+case stays: a gitleaks finding the user confirmed as a false positive.
 
 **Safety**: Stage explicit paths per commit; never `git add -A` or `git commit -a`.
 The skill enforces this. If one file holds multiple commits' worth of changes,

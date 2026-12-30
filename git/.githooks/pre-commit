@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# Pre-commit hook: scan staged changes for secrets with gitleaks, and run the skill
-# tests when a skill is staged.
+# Pre-commit hook: refuse agent commits made outside the dotfiles-commit skill, scan staged
+# changes for secrets with gitleaks, and run the skill tests when a skill is staged.
 
 set -euo pipefail
+
+# Claude Code, opencode (AI_AGENT), Codex, and any CLI agent-manager runs; its plain terminals set none.
+if [[ -n "${CLAUDECODE:-}${AI_AGENT:-}${CODEX_THREAD_ID:-}${AGENT_MANAGER_SESSION_ID:-}" && -z "${DOTFILES_COMMIT_SKILL:-}" ]]; then
+  echo "Commit refused: agents commit to this repo only through the dotfiles-commit skill." >&2
+  echo "Follow .agents/skills/dotfiles-commit/SKILL.md; don't bypass this check." >&2
+  exit 1
+fi
 
 # Scan the raw diff: with `gitleaks protect`, stderr from a textconv (age on #enc files)
 # cuts the scan short while it still exits 0.
