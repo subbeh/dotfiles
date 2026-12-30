@@ -63,8 +63,8 @@ def feedback(pr, me):
         if any(n in body for n in NOISE) or (who(c) == me and "nighthawk-run-detail" not in body):
             continue
         rating = re.search(r"Rating:\s*(\d/5)", body)
-        # Keyed on the text: a bot edits its comment in place.
-        text = hashlib.sha256(body.encode()).hexdigest()[:12]
+        # Bots edit a comment in place: a review counts again on a new rating, any other comment on new text.
+        text = rating[1] if rating else hashlib.sha256(body.encode()).hexdigest()[:12]
         yield f"{c['url']} {text}", f"COMMENT by {who(c)}{f' rating={rating[1]}' if rating else ''} {c['url']}"
     for r in pr["reviews"]["nodes"]:
         if who(r) != me and r["submittedAt"]:

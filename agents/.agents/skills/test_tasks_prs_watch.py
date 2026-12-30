@@ -83,6 +83,7 @@ class WatchTest(unittest.TestCase):
             self.run_main(now),
             ["#1 COMMENT by me rating=3/5 u2", "#1 COMMENT by bot rating=4/5 u4", "#1 THREAD by ann on a.py t1"],
         )
+        comments[3]["body"] = "Rating: 4/5, footer added"
         self.assertEqual(self.run_main(now), [])
         comments[3]["body"] = "Rating: 5/5"
         self.assertEqual(self.run_main(now), ["#1 COMMENT by bot rating=5/5 u4"])
