@@ -25,6 +25,9 @@ node_modules/
 .worktrees/
 // No trailing slash: "dir/" ignores only the contents, so deleting dir still syncs and fails.
 **/.git/worktrees
+// Branches agent-manager makes for those worktrees. Synced, they block a session of the same name on another device.
+**/.git/refs/heads/am
+**/.git/logs/refs/heads/am
 
 (?d)__pycache__
 (?d).DS_Store

@@ -37,6 +37,10 @@
 [init]
 	defaultBranch = main
 
+# Syncthing ignores am/ branches but syncs objects, so a prune here would delete another device's unpushed commits.
+[gc]
+	pruneExpire = never
+
 [push]
 	autoSetupRemote = true
 	followTags = true
