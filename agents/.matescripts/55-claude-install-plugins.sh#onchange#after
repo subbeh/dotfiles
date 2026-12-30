@@ -31,14 +31,13 @@ for dir in "$HOME"/.claude.*; do
   done
 done
 
-# Langfuse tracing, personal only: work prompts and code must not leave the company.
-# Keys come from langfuse.env, which the claude wrapper loads.
 export CLAUDE_CONFIG_DIR="$HOME/.claude.personal"
 if [[ -d "$CLAUDE_CONFIG_DIR" ]]; then
-  jq -e '."langfuse-observability"' "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json" &>/dev/null ||
-    claude plugin marketplace add langfuse/Claude-Observability-Plugin
-  jq -e '.plugins."langfuse-observability@langfuse-observability"' "$CLAUDE_CONFIG_DIR/plugins/installed_plugins.json" &>/dev/null ||
-    claude plugin install langfuse-observability@langfuse-observability
+  # Langfuse is retired: removing the marketplace uninstalls its plugin; the env file held its keys
+  if jq -e '."langfuse-observability"' "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json" &>/dev/null; then
+    claude plugin marketplace remove langfuse-observability
+  fi
+  rm -f "$CLAUDE_CONFIG_DIR/langfuse.env"
 
   # The home-ops crawl4ai page reader, over the tailnet. headersHelper reads the Bearer token from
   # crawl4ai-headers.json, so it stays out of .claude.json. Codex and opencode reach it through crawl4ai-mcp.
