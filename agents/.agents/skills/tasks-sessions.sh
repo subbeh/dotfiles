@@ -8,8 +8,9 @@
 # running, archived, dir, branch, tasks (<ref>:<status>,...), dirty (uncommitted
 # files) and unpushed (commits on no remote, and not on its default branch as an
 # identical patch), both - outside a worktree, and close=yes when every task is done or canceled, nothing would be lost and the
-# session isn't busy. The calling session and an own-named session in the main
-# checkout never get close=yes.
+# session isn't busy. A task whose latest Hold note is "Hold: <condition>", not
+# "Hold lifted: <why>", turns that into hold=yes. The calling session and an
+# own-named session in the main checkout never get close=yes.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -56,6 +57,16 @@ tasks_of() {
   } | sort -u
 }
 
+# held <tasks>: succeeds when one of the tasks has an unlifted Hold note.
+held() {
+  local ref ctx
+  while read -r ref _; do
+    ctx=$(av context "$ref" --json --full)
+    ! jq -e "$tasks_jq"'latest("Hold") // "" | startswith(": ")' <<<"$ctx" >/dev/null || return 0
+  done <<<"$1"
+  return 1
+}
+
 # row <id> <name> <status> <running> <archived> <dir> <branch>: prints its line.
 row() {
   local id=$1 name=$2 status=$3 running=$4 archived=$5 dir=$6 branch=$7
@@ -75,6 +86,7 @@ row() {
     [[ $running == false || ! $status =~ ^(starting|working|waiting)$ ]] &&
     [[ $dir != "$repo" || $name == "${first,,}"* ]]; then
     close=" close=yes"
+    ! held "$tasks" || close=" hold=yes"
   fi
   [[ $id == - ]] && session=- || session="$name($id)"
   echo "session=$session status=$status running=$running archived=$archived dir=$dir branch=$branch tasks=$(tr ' \n' ':,' <<<"$tasks" | sed 's/,$//') dirty=$dirty unpushed=$unpushed$close"

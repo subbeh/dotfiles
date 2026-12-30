@@ -51,6 +51,8 @@ worktree picked am/t-0004-picked && commit "$wts/picked" landed
 commit "$repo" other && git -C "$repo" cherry-pick am/t-0004-picked >/dev/null && git -C "$repo" push -q origin HEAD
 worktree fac factory/thing
 worktree none scratch
+worktree held am/t-0010-held
+worktree lifted am/t-0011-lifted
 worktree busy am/t-0001-busy
 
 task T-0001 "done" "Claimed by t-0001-old in $wts/done"
@@ -62,6 +64,8 @@ task T-0006 "done" "factory: queued → intake. branch factory/thing"
 task T-0007 "done" "Claimed by both(aa07) in /gone"
 task T-0008 todo "Claimed by both(aa07) in /gone" "Message to aa01: branch scratch is unrelated, see $wts/none"
 task T-0009 "done"
+task T-0010 "done" "Hold: until the demo is done"
+task T-0011 "done" "Hold: until the demo is done" "Hold lifted: demo done"
 {
   session aa01 t-0001-done "$wts/done" idle true
   session aa11 renamed-by-user "$wts/done" dead false true
@@ -86,7 +90,7 @@ has() { [[ " $(row "$1") " == *" $2 "* ]] || fail "$1 lacks '$2': $(row "$1")"; 
 lacks() { [[ " $(row "$1") " != *" $2"* ]] || fail "$1 has '$2': $(row "$1")"; }
 
 out=$(cd "$repo" && bash "$script")
-[[ $(wc -l <<<"$out") -eq 10 ]] || fail "rows: $out"
+[[ $(wc -l <<<"$out") -eq 12 ]] || fail "rows: $out"
 has "(aa01)" close=yes
 # Found by the worktree in the claim line, whatever its name.
 has "(aa11)" tasks=T-0001:done
@@ -102,6 +106,9 @@ has "dir=$wts/picked" close=yes
 has "dir=$wts/fac" tasks=T-0006:done
 has "dir=$wts/fac" close=yes
 [[ -z $(row "dir=$wts/none") ]] || fail "unrelated worktree listed"
+has "dir=$wts/held" hold=yes
+lacks "dir=$wts/held" close
+has "dir=$wts/lifted" close=yes
 # The user's own session in the main checkout, found by id.
 has "(aa05)" tasks=T-0005:done
 lacks "(aa05)" close

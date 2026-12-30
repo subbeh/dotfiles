@@ -146,7 +146,9 @@ with others: only paths the worker touched count for the first check, and the
 second holds by construction. If either check
 fails, report what is missing and stop. Work that goes through a PR is not
 closable until the PR merges: leave the task and its worker running, idle: the
-worker acts when pinged. If both pass,
+worker acts when pinged. When the task's latest `Hold` note is `Hold: <condition>`
+(see **Clean up** in `../orchestration.md`), name the condition and ask whether it
+is met; until it is, the task stays open. If both pass,
 ask before you:
 
 1. **Edit** the task to `done`, or to `canceled` after a `canceled` report.

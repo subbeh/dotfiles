@@ -86,6 +86,11 @@ comment explains the fields:
 bash <skill-dir>/../tasks-sessions.sh [<ref>]
 ```
 
+When the user says to keep a task or its session until something happens, add the
+**note** `Hold: <condition>`: its rows then show `hold=yes` in place of
+`close=yes` and stay. Once the user says the condition is met, add
+`Hold lifted: <why>`.
+
 1. Ask with one `AskUserQuestion` whether to delete the `close=yes` rows, listing
    each session and worktree with its task, and saying a deleted session can't
    be revived.
