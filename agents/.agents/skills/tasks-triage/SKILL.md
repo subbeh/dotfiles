@@ -64,8 +64,8 @@ Draft:
   or an epic it belongs to.
 
 Ask with `AskUserQuestion`: **Apply** (Recommended), **Edit**, **Skip**, with
-the gap questions in the same call. The user sees only the question, so the
-**Apply** option's `preview` carries the whole draft: each field's current and
+the gap questions in the same call. The user sees only the question, so its
+text carries the whole draft: each field's current and
 proposed value, the full proposed description, and the redundancy result with
 where you looked. **Edit** takes the user's changes and asks again. **Skip**
 leaves the task untouched in the inbox.

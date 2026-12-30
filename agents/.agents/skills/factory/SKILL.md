@@ -88,15 +88,16 @@ working. Name the task as `<REF> (<title>)` (see **Naming a task** in
 (nothing from outside the repo: task refs, local paths, hostnames, emails,
 session names, other repos). When it breaks the rule, spawn
 `factory-approver` again with what broke it before asking. Then ask with
-`AskUserQuestion`, the question holding the brief's Decision and the path
-`<run>/brief.md`, and these options, the brief's recommendation first:
+`AskUserQuestion`, the question holding the brief's Decision, Summary and Your
+call, pr.md (title first) and the path `<run>/brief.md`, and these options, the
+brief's recommendation first:
 
-- **Approve**: preview = the brief's Summary and Your call.
-- **Approve as draft**: preview = pr.md, title first.
+- **Approve**.
+- **Approve as draft**.
 - **Refine**: what to change goes in the notes or in Other.
 - **Decline**.
 
-Trim each preview to about 15 lines under 80 columns.
+Trim the brief's part and pr.md to about 15 lines each.
 
 **Escalated**, `escalated: true`: no brief exists. The question gives line 1
 and the `## Summary` of whichever of checks.md, review.md and security.md
