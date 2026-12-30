@@ -234,9 +234,7 @@ For a review with more text than `Approved.`, write it without posting:
 - **Inline comments**: file, line, comment. One finding per comment, phrased
   as what to change and why. Every blocker. Notes only when the user chose to
   post them: at most the three most useful, each starting with "Optional:".
-- **Tone**: polite, concise and decisive. No pleasantries ("thanks for
-  this", "great work") and no deference ("maybe consider", "does that sound
-  OK?").
+- **Tone**: **Comments to people** in the global instructions.
 
 Approval rules:
 
@@ -284,8 +282,8 @@ gh pr merge <N> --squash|--merge|--rebase --match-head-commit <head>
 After every approval, also ask with `AskUserQuestion` whether to leave a short
 comment on the PR, in the same call as the merge question when there is one.
 Offer the exact text as an option ("Merged, thanks!" after a merge, "Approved,
-thanks!" otherwise) and "No comment"; thanks are fine here, unlike in the
-review. Post it last, so a merge it mentions has happened:
+thanks!" otherwise) and "No comment". Post it last, so a merge it mentions has
+happened:
 
 ```sh
 gh pr comment <N> --body "<text>"

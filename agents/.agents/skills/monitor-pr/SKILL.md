@@ -116,8 +116,8 @@ For each bot thread:
    (`fix(review): <summary>`) and push it before replying.
 3. Reply in the thread in one or two plain lines that start with the outcome:
    `fixed in <sha>: <what changed>` or `leaving this as is: <why>`. A reply
-   to a person is polite, concise and decisive, with no pleasantries ("good
-   catch", "thanks") and no deference ("happy to"). A thread reply needs
+   to a person follows **Comments to people** in the global instructions
+   instead. A thread reply needs
    no @-mention, since bots watch their own threads. A top-level reply to a bot
    note @-mentions the bot only when it should answer: a mention like
    `@claude` or `@coderabbitai` starts a new run. Then resolve it:
