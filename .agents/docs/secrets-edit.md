@@ -12,4 +12,5 @@ chmod +x /tmp/mate-editor.sh
 VISUAL=/tmp/mate-editor.sh mate edit 'work/.config/profile.d/05-work.sh#tmpl#enc'
 ```
 
-Confirm the result with `mate cat`, then delete the scratch files.
+Confirm the result with `mate cat <source path>`, then delete the scratch files.
+Given the deployed path, it shows the old text until the next apply.
