@@ -75,41 +75,27 @@ A **GitHub-mirrored task** carries metadata `issue` or `pr`, valued
 UTC time it was last synced. A task may hold more than one, e.g. an issue and
 the PR that implements it. `aven show <ref> --full --json` prints its metadata.
 
-- **GitHub items**: open items only.
-  - `gh issue list --assignee @me --json number,title,url` and
-    `gh issue list --author @me --search no:assignee --json number,title,url`,
-    when `gh repo view --json hasIssuesEnabled` is true; the issues are the
-    union by number
-  - `gh pr list --author @me --json number,title,url,headRefName`
-  - `gh api --paginate 'repos/{owner}/{repo}/notifications?participating=true&all=true&since=<last sync>'`
-    (`gh` fills the placeholders from the current repo; a page holds 50
-    threads, so without `--paginate` a mention can fall behind pending review
-    requests): a GET, so nothing is marked read. `all=true` adds the threads the
-    user already read, which the endpoint leaves out by default. `<last sync>`
-    is the oldest `synced` among the project's open GitHub-mirrored tasks;
-    without one, drop `since`. Keep threads whose `reason` is `mention`,
-    `team_mention` or `comment` and whose `subject.type` is `Issue` or
-    `PullRequest`; the number is the last segment of `subject.url`, the
-    key `issue` or `pr` by type, and the URL is
-    `https://github.com/<owner>/<repo>/{issues,pull}/<n>`. Skip
-    `review_requested` (`review-pr` handles those); `author` and `assign` are
-    covered by the lists above. Drop an item that is closed: the endpoint
-    lists threads regardless of state, so check it with **GitHub read**.
-    Drop a `comment` thread, too, when **GitHub read** finds no comment or
-    review by the user in it: the reason outlives a comment they deleted.
-- **Find GitHub mirrored**: `aven list -A --metadata <key>=<owner>/<repo>#<n>`,
-  every status. An `unknown-metadata-field` error means none is mirrored yet.
+- **GitHub items**: run from the repo, it only reads:
+
+  ```sh
+  bash <skill-dir>/../github-items.sh
+  ```
+
+  It prints a header line, then one row per item and the task that mirrors it
+  (`task=-` when none does); its header comment explains the fields. The item is
+  `<key>=<n>`, its URL `https://github.com/<owner>/<repo>/{issues,pull}/<n>`.
 - **GitHub read**: `gh issue view <n> --json state,stateReason,author,assignees,comments`
   or `gh pr view <n> --json state,comments,reviews`, plus `--comments` for the
   body and thread.
 - **Mirror**: `aven add "<title>" --status inbox --description "Mirrors <url>"
-  --metadata <key>=<owner>/<repo>#<n>`, with key `issue` or `pr`; an item that
-  only the notifications query found also takes `--metadata via=notification`.
-  It sets no `synced`: **Comments** does. Try **Link** before adding, then **Relate** the new task.
+  --metadata <key>=<owner>/<repo>#<n>`, with key `issue` or `pr`; a row with
+  `via=notification` also takes `--metadata via=notification`. It sets no
+  `synced`: **Comments** does. Try **Link** before adding, then **Relate** the
+  new task.
 - **Link**: attach the item to an existing task instead of adding one, with
   `aven edit <ref> --metadata <key>=<owner>/<repo>#<n>` (no `synced`).
-  - An authored PR whose head branch carries a ref of an existing task
-    (case-insensitive, e.g. `am/dot-zgtr-...`) links to it.
+  - A PR whose `branch` carries a ref of an existing task (case-insensitive,
+    e.g. `am/dot-zgtr-...`) links to it.
   - An issue or PR also links to the one open task in the same aven project
     whose description or notes name it (its URL or `#<n>`) as the work that
     task tracks, found with **Mentions** scoped `-p <project>`. When several
@@ -125,10 +111,14 @@ the PR that implements it. `aven show <ref> --full --json` prints its metadata.
 - **Relate**: when an open task outside the item's own project is a **Mentions**
   hit, run `aven related add <new ref> <mentioning ref>`. The item
   still gets its own task.
-- **Comments**: comments and reviews created after the task's `synced` time
-  (all of them when it has none, as on a new or linked task) go into one
-  **note** that summarises them in your own words. A thread with none gets no
-  note. Either way, then `aven edit <ref> --metadata synced=<now>`.
+- **Comments**: when the row's `new` is above 0, read the comments and reviews
+  created after its `synced` time (all of them without one) with **GitHub read**,
+  and summarise them in your own words in one **note**. An issue's note also
+  names each PR in `prs_by_others`, unless a note already does, so nobody starts
+  the same work. With neither there is no note. Either way, then
+  `aven edit <ref> --metadata synced=<now>`, with `now` from the script's
+  header, so a comment posted during the run counts next time. A question to the
+  user that they haven't answered goes in the report row, with its URL.
 - **Threads**: a PR's inline review threads, which **Comments** doesn't see. Run
   `bash <skill-dir>/../monitor-pr/review-items.sh <owner> <repo> <n> --unanswered`:
   it lists the unresolved threads where the user doesn't have the last word, and
@@ -149,20 +139,13 @@ the PR that implements it. `aven show <ref> --full --json` prints its metadata.
      `[tasks-sync] <ref>: new review comments on PR #<n>. A review note, not a go-ahead.`
      When the send fails, say so in the report row. Without a worker, the note
      is the only record.
-- **GitHub drift**: for each open GitHub-mirrored task
-  (`aven list --open --has-metadata <key>` per key; `unknown-metadata-field`
-  means none), **GitHub read** its items and settle each mismatch with
-  `AskUserQuestion`:
-  - Issue closed as completed or PR merged: recommend `done`.
-  - Issue closed as not planned, PR closed unmerged, or issue no longer the
-    user's (assigned to someone else, or unassigned and not authored by the
-    user): recommend `canceled`. A task with `via=notification` is never the
-    user's by assignment or authorship, so it skips the ownership check; it
-    still closes with its item.
-  - An open item mirrored on a `done` or `canceled` task: report it only.
-  - A task whose latest `Orchestrated by` owner is another session that is
-    still running: report it only, since its status belongs to that owner (see
-    `orchestration.md`).
+- **GitHub drift**: settle each row with a `drift` with `AskUserQuestion`:
+  - `completed`, `merged`: recommend `done`.
+  - `not_planned`, `duplicate`, `closed_unmerged`, `not_mine`, `gone`: recommend
+    `canceled`.
+  - `task_closed`: leave the task's status and report it.
+  - Any row with `owned_elsewhere=yes`: report it only, since the task's status
+    belongs to its owner (see `orchestration.md`).
 
 ## GitHub
 
