@@ -67,7 +67,10 @@ Ask with `AskUserQuestion`: **Apply** (Recommended), **Edit**, **Skip**, with
 the gap questions in the same call. The user sees only the question, so its
 text carries the whole draft: each field's current and
 proposed value, the full proposed description, and the redundancy result with
-where you looked. **Edit** takes the user's changes and asks again. **Skip**
+where you looked. `AskUserQuestion` refuses a field over about 2,000
+characters and the user then sees nothing. When the draft doesn't fit, the
+question keeps each field and one line per item, and names a file (in the
+scratchpad) that holds the full draft. **Edit** takes the user's changes and asks again. **Skip**
 leaves the task untouched in the inbox.
 
 Done when every inbox task is applied or skipped.

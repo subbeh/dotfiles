@@ -79,6 +79,8 @@ or before it opens the PR when that comes first.
    - Every acceptance criterion is met, with evidence you saw yourself
      or the output above.
    - It is correct on edge cases and loses no error handling.
+   - For each command the change calls, what happens when it fails, returns
+     nothing, or returns something old?
    - It does nothing the task didn't ask for.
    - It follows the repo's AGENTS.md or CLAUDE.md.
    A style nit no repo rule requires, or a bug that was there before, is not a

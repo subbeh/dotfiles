@@ -31,6 +31,7 @@ Use Bash only to read and to run tests; never change `<wt>`. Write
 
 - Every acceptance criterion is met, with real evidence. Spot-check claims.
 - Correct on edge cases; no lost error handling; no dead or speculative code.
+- For each command the change calls, what happens when it fails, returns nothing, or returns something old?
 - Follows the repo's `AGENTS.md` or `CLAUDE.md` and its existing style.
 - Hot spots touched by the diff get a close read.
 - An assumption that changes behaviour the task didn't ask for is a finding.
