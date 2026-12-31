@@ -53,6 +53,14 @@ class OrchestratorGuardTest(unittest.TestCase):
             capture_output=True,
         )
         (self.tmp / "scratch").mkdir()
+        (self.tmp / "scratch/mate.yaml").touch()
+        for path in ("app/zsh/.zshrc", "app/zsh/.token#enc", "home/.zshrc"):
+            (self.tmp / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.tmp / path).touch()
+        for repo in (self.repo, self.worktree, self.other):
+            (repo / "zsh").mkdir(exist_ok=True)
+            (repo / "mate.yaml").write_text("sources: [zsh]\n")
+        self.mate_source = self.repo
         (self.tmp / "sessions").write_text(json.dumps(SESSIONS))
         (self.tmp / "groups").write_text(json.dumps(GROUPS))
         self.stub(f'cat "{self.tmp}/$1"')
@@ -68,6 +76,10 @@ class OrchestratorGuardTest(unittest.TestCase):
             **os.environ,
             "PATH": f"{self.tmp}/bin:{os.environ['PATH']}",
             "CLAUDE_PROJECT_DIR": str(self.repo),
+            "HOME": str(self.tmp / "home"),
+            "XDG_CONFIG_HOME": str(self.tmp / "home/.config"),
+            "XDG_STATE_HOME": str(self.tmp / "home/.local/state"),
+            "STATEMATE_DIR": str(self.mate_source),
         }
         env.pop("AGENT_MANAGER_SESSION_ID", None)
         if session_id:
@@ -126,6 +138,54 @@ class OrchestratorGuardTest(unittest.TestCase):
         ):
             with self.subTest(command):
                 self.assertRefused(self.call("orch", "Bash", command=command))
+
+    def test_mate_commands_that_write_the_source_are_refused(self):
+        for command in (
+            "mate edit zsh/.zshrc",
+            "mate rename zsh/.zshrc .zprofile",
+            "mate encrypt zsh/.zshrc",
+            "mate decrypt zsh/.token",
+            "mate add ~/.bashrc",
+            "mate delete ~/.zshrc",
+            "mate rekey --generate",
+            "VISUAL=/tmp/e.sh mate edit zsh/.zshrc",
+            "cd /elsewhere && mate edit zsh/.zshrc",
+            'cd "$dir" && STATEMATE_DIR="$dir" mate -p work edit zsh/.zshrc',
+            "mate edit zsh/.zshrc -c mate.yaml",
+            f"cd {self.tmp}/scratch && mate encrypt ~/.zshrc",
+            f"cd {self.tmp}/scratch && mate decrypt zsh/.token",
+            "mate encrypt mate.yaml",
+            f"STATEMATE_DIR={self.tmp}/none mate edit x; git commit -m x",
+        ):
+            with self.subTest(command):
+                self.assertRefused(self.call("orch", "Bash", command=command))
+                self.assertPassed(self.call("worker", "Bash", command=command))
+
+        self.mate_source = self.other
+        for command in (
+            f"STATEMATE_DIR={self.worktree} mate edit zsh/.zshrc",
+            f"mate --config={self.repo}/mate.yaml edit zsh/.zshrc",
+        ):
+            with self.subTest(command):
+                self.assertRefused(self.call("orch", "Bash", command=command))
+
+    def test_other_mate_commands_pass(self):
+        for command in (
+            "mate status && mate diff && mate cat zsh/.zshrc && mate eval x && mate managed edit",
+            f"mate encrypt {self.tmp}/scratch/token",
+            f"cd {self.tmp}/scratch && mate decrypt token",
+            f"cd {self.tmp}/scratch && mate encrypt mate.yaml",
+            f"cd {self.tmp}/scratch && mate encrypt mate",
+            f"STATEMATE_DIR={self.other} mate edit zsh/.zshrc",
+        ):
+            with self.subTest(command):
+                self.assertPassed(self.call("orch", "Bash", command=command))
+        self.mate_source = self.other
+        self.assertPassed(self.call("orch", "Bash", command="mate edit zsh/.zshrc"))
+
+    def test_a_failing_mate_lookup_lets_the_call_through(self):
+        self.mate_source = self.tmp / "none"
+        self.assertPassed(self.call("orch", "Bash", command="mate edit zsh/.zshrc"))
 
     def test_orchestrator_may_do_the_rest(self):
         for root in (self.tmp / "scratch", self.other):

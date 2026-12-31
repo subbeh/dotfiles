@@ -3,6 +3,8 @@
 Exit 2 refuses and shows stderr to Claude. Any failure of the hook itself lets the call through.
 """
 
+import argparse
+import glob
 import json
 import os
 import re
@@ -21,11 +23,18 @@ TOKEN = re.compile(
 PREFIX = re.compile(r"\w+=.*|[{!]|if|then|else|do|while|time", re.DOTALL)
 GIT_GUARDED = (["am"], ["apply"], ["cherry-pick"], ["commit"], ["merge"], ["revert"])
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--config"}
+MATE_GUARDED = {"add", "decrypt", "delete", "edit", "encrypt", "rekey", "rename"}
+MATE_VALUE_OPTIONS = (
+    ["-c", "--config"],
+    ["-p", "--profile"],
+    ["--log-file"],
+    ["--log-level"],
+)
 
 
-def run(*cmd):
+def run(*cmd, **options):
     return subprocess.run(
-        cmd, capture_output=True, text=True, timeout=3, check=True
+        cmd, capture_output=True, text=True, timeout=3, check=True, **options
     ).stdout
 
 
@@ -49,16 +58,74 @@ def resolve(base, path):
     return os.path.join(base, os.path.expanduser(path))
 
 
+def mate_target(args, env, cwd):
+    """The path a source-writing mate command changes, or None for any other mate command."""
+    parser = argparse.ArgumentParser(
+        add_help=False, allow_abbrev=False, exit_on_error=False
+    )
+    for flags in MATE_VALUE_OPTIONS:
+        parser.add_argument(*flags)
+    options, rest = parser.parse_known_args(args)
+    words = [arg for arg in rest if not arg.startswith("-")]
+    if not words or words[0] not in MATE_GUARDED:
+        return None
+
+    # An override that can't be followed is left out, so it can't hide the command.
+    config = options.config and resolve(cwd, options.config)
+    directory = env.get("STATEMATE_DIR") and resolve(cwd, env["STATEMATE_DIR"])
+
+    def mate(*command):
+        return run(
+            "mate",
+            *(["--config", config] if config else []),
+            *command,
+            cwd=cwd if cwd and os.path.isdir(cwd) else None,
+            env={**os.environ, **({"STATEMATE_DIR": directory} if directory else {})},
+        )
+
+    source = mate("config", "source-dir").strip()
+    if words[0] in ("decrypt", "encrypt") and len(words) > 1:
+        # mate also takes a deployed file or a path relative to the source directory, and changes the source then.
+        path, fallback = resolve(cwd, words[1]), resolve(source, words[1])
+        if (
+            path
+            and (
+                path == fallback
+                or os.path.lexists(path)
+                or not (
+                    os.path.lexists(fallback) or glob.glob(glob.escape(fallback) + "#*")
+                )
+            )
+            and not json.loads(mate("managed", "--json", path))
+        ):
+            return path
+    return source
+
+
 def bash_targets(script, cwd):
-    """Yield the directory of each guarded command in the script."""
+    """Yield the path each guarded command in the script changes."""
     for words in simple_commands(script):
+        env = {}
         while words and PREFIX.fullmatch(words[0]):
+            key, _, env[key] = words[0].partition("=")
             words = words[1:]
         if not words:
             continue
         name, args, directory = words[0], words[1:], cwd
         if name == "cd":
             cwd = resolve(cwd, args[0] if args else "~")
+        if name == "mate":
+            try:
+                target = mate_target(args, env, cwd)
+            except (
+                OSError,
+                ValueError,
+                subprocess.SubprocessError,
+                argparse.ArgumentError,
+            ):
+                continue  # a failed lookup must not hide the script's other commands
+            if target:
+                yield target
         if name not in ("git", "wt"):
             continue
         while args and args[0].startswith("-"):
