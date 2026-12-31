@@ -1,0 +1,5 @@
+schema_version = 1
+
+[[hooks.session_state]]
+events = ["errored"]
+command = ["_am_errored"]

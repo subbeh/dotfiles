@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# agent-manager session_state hook: tell the spawner that its session errored.
+set -euo pipefail
+
+[[ -n ${AM_SPAWNED_BY:-} ]] || exit 0
+agent-manager sessions --json |
+  jq -e --arg id "$AM_SPAWNED_BY" 'any(.[]; .id == $id and .running and (.archived | not))' >/dev/null || exit 0
+agent-manager send "$AM_SPAWNED_BY" --from agent-manager "[am-errored] $AM_SESSION_NAME ($AM_SESSION_ID) errored"

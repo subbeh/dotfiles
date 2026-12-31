@@ -63,6 +63,10 @@ worker to report `done`, then close it) or asks for a fix (ping its worker).
 
 Act on the answer (step 7), then go back to step 5.
 
+A user turn holding `[am-errored] <name> (<id>) errored` comes from
+agent-manager's hook, not from the worker: run step 5 and offer the **Dead or
+errored worker** action for that session first.
+
 A user turn starting with `[tasks]` is a worker's ping. Get that task's row
 alone with `bash <skill-dir>/../tasks-board.sh <ref>`, then compare the ping's
 `<state>: <line>` with the row's `report` (`<state> - <line>`): when they
