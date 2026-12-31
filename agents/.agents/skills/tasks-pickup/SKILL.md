@@ -23,8 +23,8 @@ Pick the mode, first match wins:
 
 - **Worker**: the argument is a task whose latest `Orchestrated by` note names
   another session. Find it with
-  `aven context <ref> | grep '^Orchestrated by' | tail -1`, never by reading a
-  truncated `aven context`: long notes push it past any `head`. Go to step 2.
+  `aven context <ref> --full | grep '^Orchestrated by' | tail -1`: without
+  `--full` it leaves out older notes. Go to step 2.
 - **Solo**: the tracker is not aven or aven + Jira, `agent-manager` is not on
   PATH, or `agent-manager sessions --json` has no `self` row. Go to step 2.
 - **Orchestrator**: everything else. Take this session's name, group and
@@ -96,7 +96,8 @@ work in another worktree than the session's own directory, now or later, add a
 claim line with that path. When
 the work gets its own branch, name it per the tracker's **Branch name**, or put
 the ref in it when the tracker has none: that is how `/tasks-takeover` finds the
-task later. Then, in every mode, run
+task later. Record a PR with the tracker's **PR** operation, if it has one.
+Then, in every mode, run
 `bash <skill-dir>/../tasks-report.sh <ref> started "<one line>"`: the script,
 not your reading of the notes, decides whether this session is a worker. Exit 2
 means the task has no owner, so it reports nothing more. Otherwise it is a

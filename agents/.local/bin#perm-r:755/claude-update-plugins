@@ -39,3 +39,4 @@ while IFS= read -r id; do
 done < <(claude plugin list --json </dev/null | jq -r '.[].id | select(endswith("@builtin") | not)')
 
 echo "$updated updated, $current current, $failed failed (restart Claude Code to apply)"
+((failed == 0))

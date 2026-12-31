@@ -18,12 +18,12 @@ git diff --cached --stat
 git diff --cached
 git log --oneline -10
 git branch --show-current
-find . -maxdepth 1 -name "CONTRIBUTING.md" -o -name "CONTRIBUTING" -o -path "./docs/CONTRIBUTING.md" -o -path "./docs/CONTRIBUTING" -o -path "./.github/CONTRIBUTING.md" -o -path "./.github/CONTRIBUTING"
+git ls-files '*CONTRIBUTING*'
 ```
 
 For large staged diffs (>500 lines total), use `git diff --cached --stat` first, then selectively read key files with `git diff --cached -- <file>`.
 
-**If a CONTRIBUTING.md (or CONTRIBUTING) file exists** (check `./`, `./docs/`, and `./.github/`), read it and follow any commit-related guidelines it contains (commit message format, branch naming, sign-off requirements, etc.). Those guidelines take precedence over the defaults in this skill where they conflict.
+**If a CONTRIBUTING.md (or CONTRIBUTING) file exists**, read it and follow any commit-related guidelines it contains (commit message format, branch naming, sign-off requirements, etc.). Those guidelines take precedence over the defaults in this skill where they conflict.
 
 ## Step 2: Determine Scope
 
@@ -269,6 +269,8 @@ After all commits succeed, ask the user:
 1. "Push and create PR" → Sync, push, then create PR (see below)
 2. "Push only" → Sync, then run `git push -u origin <branch-name>`, done
 3. "No" → Done
+
+**On an `am/` branch**, `<branch-name>` in this step is a plain `<type>/<slug>`: the local name can hold a private task ref. Push with `git push -u origin HEAD:<type>/<slug>` and create the PR with `--head <type>/<slug>`.
 
 **Check upstream status before push:**
 

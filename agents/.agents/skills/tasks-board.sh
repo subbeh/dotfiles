@@ -102,7 +102,8 @@ def rank($xs): . as $x | $xs | index($x) // length;
       (select($t.is_epic) | "epic=yes"),
       (select($os) | "os=other"),
       (select($own == null and $claimed == null and ($worker.running | not) and $t.blocked_by == 0
-              and ($t.is_epic | not) and ($os | not)) | "offer=yes"),
+              and ($t.is_epic | not) and ($os | not)
+              and ($t.labels | index("factory") == null)) | "offer=yes"),
       "title=\($t.title | @json)"
     ] | join(" ")
 )' --arg scope "$scope" --arg other "$other" \

@@ -13,7 +13,7 @@ cat >"$tmp/bin/aven" <<'EOF'
 #!/usr/bin/env bash
 echo "aven $*" >>"$LOG"
 case $1 in
-  context) cat "$NOTES" ;;
+  context) [[ -z ${AVEN_CONTEXT_FAIL:-} ]] || exit 1; cat "$NOTES" ;;
   note) [[ -z ${AVEN_NOTE_FAIL:-} ]] || exit 1; cat >>"$LOG" ;;
 esac
 EOF
@@ -109,6 +109,9 @@ owned
 
 AVEN_NOTE_FAIL=1 check "note fails" 1 "" "$tmp/plain" -- REF-1 "done" "x"
 unlogged "note fails" "agent-manager"
+
+AVEN_CONTEXT_FAIL=1 check "read fails" 1 "" "$tmp/plain" -- REF-1 "done" "x"
+unlogged "read fails" "aven note"
 
 notes "Report: started - x" "Coordination: nothing"
 check "not orchestrated" 2 "" "$tmp/plain" -- REF-1 "done" "x"

@@ -7,6 +7,7 @@ script="$(cd "$(dirname "$0")" && pwd)/review-items.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export DATA="$tmp/pr.json"
+# shellcheck disable=SC2016 # expands in the stub
 printf '#!/usr/bin/env bash\njq "${@: -1}" "$DATA"\n' >"$tmp/gh"
 chmod +x "$tmp/gh"
 export PATH="$tmp:$PATH"
@@ -48,15 +49,17 @@ jq -n '
     reviewThreads: {totalCount: 2, nodes: [
       thread("done"; true; [by("rabbit"; "Bot"; "u0"; "<!-- id -->\n<b>Bug</b> a < b\n<details><summary>Why</summary>kept</details>" + prompt)]),
       thread("open"; false; [by("rabbit"; "Bot"; "u1"; "x" * 3000), by("ann"; "User"; "u2"; "<b>mine</b>" + "y" * 3000)])]},
-    comments: {nodes: [by("ann"; "User"; "u3"; "hi")]},
-    reviews: {nodes: [by("ann"; "User"; "u4"; "") + {state: "COMMENTED"}, by("ann"; "User"; "u5"; "") + {state: "APPROVED"}]}}}}}' >"$DATA"
+    comments: {totalCount: 51, nodes: [by("ann"; "User"; "u3"; "hi")]},
+    reviews: {totalCount: 2, nodes: [by("ann"; "User"; "u4"; "") + {state: "COMMENTED"}, by("ann"; "User"; "u5"; "") + {state: "APPROVED"}]}}}}}' >"$DATA"
 want='done true u0 17 "Bug a < b\nWhykept"
 open false u1 2024 "xxxxx"
 open false u2 3011 "<b>mi"
 u3 hi
-u5 APPROVED'
+u5 APPROVED
+1/51 2/2'
 diff <(echo "$want") <(bash "$script" o r 1 --all | jq -r '
   (.threads[] | . as $t | .comments[]
     | "\($t.path) \($t.isResolved) \(.url) \(.body | length) \(.body | if length > 100 then .[:5] else . end | tojson)"),
-  (.comments[] | "\(.url) \(.body)"), (.reviews[] | "\(.url) \(.state)")')
+  (.comments[] | "\(.url) \(.body)"), (.reviews[] | "\(.url) \(.state)"),
+  "\(.commentsFetched)/\(.commentsTotal) \(.reviewsFetched)/\(.reviewsTotal)"')
 echo ok

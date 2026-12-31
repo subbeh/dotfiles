@@ -35,8 +35,8 @@ git diff <remote>/<base branch>...HEAD
 - The script prints every review thread, comment and review, with bot text
   stripped of HTML and cut. Don't fetch them with `gh pr view`: bot HTML runs to
   hundreds of KB. Open a cut text by its `url` only when the finding matters.
-  When `threadsFetched` is below `threadsTotal`, say that some threads weren't
-  seen.
+  When `threadsFetched`, `commentsFetched` or `reviewsFetched` is below its
+  `Total`, say that some weren't seen.
 - Read the linked issue: it is the **spec** the change answers.
 - Look for code that would act outside the sandbox when it is built, tested or
   run: build and install scripts, CI workflows, tests, new or changed

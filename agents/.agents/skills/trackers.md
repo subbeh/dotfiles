@@ -53,6 +53,12 @@ loaded: it carries aven's rules (task refs stay out of commits and PRs).
   without `--full` the field is missing, and no error says so.
 - **Note**: `aven note <ref> --stdin`
 - **Start**: `aven edit <ref> --status active`
+- **Branch name**: the local branch carries the ref, which is how
+  `/tasks-takeover` finds the task. The pushed one never does, since others see
+  it: `git push -u origin HEAD:<type>/<slug>`, with `HEAD:<type>/<slug>` again
+  on every later push, and `gh pr create --head <type>/<slug>`.
+- **PR**: once a PR is open, `aven edit <ref> --metadata pr=<owner>/<repo>#<n>`,
+  so `/tasks-sync` finds its task without a ref in the branch.
 - **Create**: `aven add`
 - **Inbox**: `aven list --status inbox`
 - **All open**: `aven list --open`; epics carry `epic=yes`

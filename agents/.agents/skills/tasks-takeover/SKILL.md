@@ -52,7 +52,8 @@ age against it. CI, Jira and aven timestamps are UTC, and the session's
 
 A task with an `Orchestrated by` note makes this session its **worker** (see
 [`../orchestration.md`](../orchestration.md)). Find it with
-`aven context <ref> | grep '^Orchestrated by' | tail -1`, not a truncated read.
+`aven context <ref> --full | grep '^Orchestrated by' | tail -1`: without `--full`
+it leaves out older notes.
 
 Done when you can name the next concrete step, the files it touches, and every
 piece of drift.

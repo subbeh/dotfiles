@@ -100,6 +100,17 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(self.run_main([], closed="OPEN"), [])
         self.assertEqual(self.run_main([]), ["#1 MERGED"])
 
+    def test_a_write_that_is_cut_off_keeps_the_last_state(self):
+        self.run_main([pr(1)])
+
+        def cut_off(path, text):
+            path.write_bytes(text[:5].encode())
+            raise OSError("disk full")
+
+        with unittest.mock.patch.object(Path, "write_text", cut_off), self.assertRaises(OSError):
+            self.run_main([pr(1)])
+        self.assertEqual(self.run_main([pr(1)]), [])
+
     def test_gives_up_after_five_failures(self):
         self.assertEqual(self.run_main(*[RuntimeError("net")] * 5, argv=()), ["WATCH ERROR: net"])
         self.assertEqual(self.code, 1)

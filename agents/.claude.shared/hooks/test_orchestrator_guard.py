@@ -119,6 +119,10 @@ class OrchestratorGuardTest(unittest.TestCase):
             f"cd {self.other} && git -C '{self.worktree}' apply x.patch",
             "cat a#tmpl && GIT_EDITOR=true git -c a.b=c commit",
             "if true; then git \\\n  commit; fi",
+            "git cherry-pick abc",
+            "git revert abc",
+            "git merge fix",
+            "git am x.patch",
         ):
             with self.subTest(command):
                 self.assertRefused(self.call("orch", "Bash", command=command))
@@ -128,6 +132,7 @@ class OrchestratorGuardTest(unittest.TestCase):
             self.assertPassed(self.call("orch", "Write", file_path=f"{root}/a.txt"))
         for command in (
             "git status && git log && wt switch main && git worktree list",
+            "git merge-base main HEAD",
             f"cd {self.other} && git commit -m x",
             f"git -C {self.other} commit -m x",
             "agent-manager send w 'then; git commit it'",

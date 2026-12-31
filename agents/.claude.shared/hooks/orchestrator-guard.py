@@ -19,6 +19,7 @@ TOKEN = re.compile(
     re.DOTALL,
 )
 PREFIX = re.compile(r"\w+=.*|[{!]|if|then|else|do|while|time", re.DOTALL)
+GIT_GUARDED = (["am"], ["apply"], ["cherry-pick"], ["commit"], ["merge"], ["revert"])
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--config"}
 
 
@@ -65,10 +66,7 @@ def bash_targets(script, cwd):
                 directory = resolve(directory, args[1])
             args = args[2 if args[0] in GIT_VALUE_OPTIONS else 1 :]
         if name == "git":
-            guarded = args[:1] in (["commit"], ["apply"]) or args[:2] == [
-                "worktree",
-                "add",
-            ]
+            guarded = args[:1] in GIT_GUARDED or args[:2] == ["worktree", "add"]
         else:
             guarded = args[:1] == ["switch"] and bool({"-c", "--create"} & set(args))
         if guarded and directory:

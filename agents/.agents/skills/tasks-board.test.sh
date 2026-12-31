@@ -66,8 +66,9 @@ session() {
   task T-12 active low 12 ""
   task T-13 backlog low 13 ""
   task T-14 backlog none 14 ""
+  task T-15 backlog none 15 factory
 } | jq -s 'map(.epic_parent = (if .ref == "T-3" then {ref: "T-E"} else null end))' >"$TASKS"
-for r in $(seq 14); do notes "T-$r"; done
+for r in $(seq 15); do notes "T-$r"; done
 notes T-1 "Orchestrated by old in g" "Claimed by t-1-a in $repo" "Report: started - a" "Orchestrated by orch in g" "Report: landing - b
 second line"
 notes T-2 "Orchestrated by epicorch in g/epic"
@@ -114,7 +115,7 @@ want='scope="project demo" inbox=1 leases="/live/vps/hermes by t-1-a"'
 [[ $header == "$want" ]] || fail "header: $header"
 order=$(tail -n +2 <<<"$out" | cut -d' ' -f1 | tr '\n' ' ')
 # T-3 is an epic child: only its epic's board shows it.
-[[ $order == "T-2 T-1 T-12 T-10 T-5 T-4 T-8 T-7 T-6 T-13 T-11 T-14 T-9 " ]] || fail "order: $order"
+[[ $order == "T-2 T-1 T-12 T-10 T-5 T-4 T-8 T-7 T-6 T-13 T-11 T-15 T-14 T-9 " ]] || fail "order: $order"
 
 has T-1 owner=self
 lacks T-1 owned_elsewhere
@@ -154,6 +155,7 @@ lacks T-13 offer
 has T-14 "worker=myname(ab14)"
 has T-14 claimed=-
 lacks T-14 offer
+lacks T-15 offer
 
 UNAME=Darwin run
 has T-8 os=other

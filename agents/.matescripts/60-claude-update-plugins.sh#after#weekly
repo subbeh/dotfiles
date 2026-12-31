@@ -6,11 +6,13 @@ command -v claude &>/dev/null || exit 0
 
 # The CLI honours CLAUDE_CONFIG_DIR, so run it once per profile config dir
 # (the -d check skips ~/.claude.json and an unmatched glob)
+failed=0
 for dir in "$HOME"/.claude.*; do
   [[ -d "$dir" ]] || continue
   export CLAUDE_CONFIG_DIR="$dir"
   echo "==> $dir"
 
   # No stdin: update every outdated plugin without prompting
-  claude-update-plugins </dev/null || true
+  claude-update-plugins </dev/null || failed=1
 done
+exit "$failed"

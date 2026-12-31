@@ -139,7 +139,9 @@ def main(argv):
             fails = 0
             for line in out:
                 print(line, flush=True)
-            file.write_text(json.dumps(state))
+            tmp = file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(state))
+            tmp.replace(file)
             if out or "--once" in argv:
                 return 0
         time.sleep(60)

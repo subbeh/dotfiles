@@ -34,8 +34,8 @@ bash <skill-dir>/../tasks-report.sh <ref> <state> "<one line>"
 ```
 
 It writes the report note and pings the owner when the state calls for it.
-It prints one line saying what it did; exit 1 means the note failed, so retry
-or tell the user. Exit 3 means the note is written but the owner wasn't pinged:
+It prints one line saying what it did; exit 1 means the read or the note failed,
+so retry or tell the user. Exit 3 means the note is written but the owner wasn't pinged:
 find the owner in `agent-manager sessions --json`, send it the ping
 (`[tasks] <ref> <state>: <line>`) with `agent-manager send`, and say so. Never
 just pass the line on. Exit 2 means the task has no owner, so the session is not a
@@ -104,7 +104,9 @@ left open, e.g. `commit to main; rated A, nothing open`.
 
 ### After the PR opens
 
-Once its PR is open, a worker reports `review` and goes idle; it never starts
+A worker pushes per the tracker's **Branch name** in
+[`trackers.md`](trackers.md) and records the PR with its **PR** operation, if it
+has one. Once its PR is open, it reports `review` and goes idle; it never starts
 `/monitor-pr` on its own. It acts again only when pinged (the user asks it to
 monitor the PR or fix something, or reports the merge). It leaves a draft as a
 draft.

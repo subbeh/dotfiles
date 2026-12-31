@@ -34,6 +34,7 @@ view='
   comments: [$p.comments.nodes[] | said],
   reviews: [$p.reviews.nodes[] | select(.state != "COMMENTED" or .body != "") | {state} + said]'
 
+# shellcheck disable=SC2016 # GraphQL and jq source
 gh api graphql -f owner="$1" -f repo="$2" -F pr="$3" -f query='
 query($owner: String!, $repo: String!, $pr: Int!) {
   repository(owner: $owner, name: $repo) {
@@ -48,9 +49,11 @@ query($owner: String!, $repo: String!, $pr: Int!) {
         }
       }
       comments(last: 50) {
+        totalCount
         nodes { id author { login __typename } body url reactionGroups { content viewerHasReacted } }
       }
       reviews(last: 50) {
+        totalCount
         nodes { id state author { login __typename } body url reactionGroups { content viewerHasReacted } }
       }
     }
@@ -72,5 +75,9 @@ query($owner: String!, $repo: String!, $pr: Int!) {
   def open: $p.reviewThreads.nodes[] | select(.isResolved | not);
 {
   threadsFetched: ($p.reviewThreads.nodes | length),
-  threadsTotal: $p.reviewThreads.totalCount,'"$view"'
+  threadsTotal: $p.reviewThreads.totalCount,
+  commentsFetched: ($p.comments.nodes | length),
+  commentsTotal: $p.comments.totalCount,
+  reviewsFetched: ($p.reviews.nodes | length),
+  reviewsTotal: $p.reviews.totalCount,'"$view"'
 }'

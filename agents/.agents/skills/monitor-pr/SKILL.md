@@ -58,7 +58,9 @@ gh pr view <N> --json number,url,state,isDraft,headRefName,headRefOid,baseRefNam
 
 Never switch the branch of a checkout the user is working in.
 
-- Current checkout is already on `headRefName` and clean: use it.
+- Current checkout is clean and on `headRefName`, or on a branch whose upstream
+  is `origin/<headRefName>`: use it. The second kind pushes with
+  `git push origin HEAD:<headRefName>`.
 - Otherwise use a dedicated worktree beside the repo, creating it if missing:
   `<parent>/<repo>-worktrees/pr-<N>`
   (`git worktree add <path> <headRefName>` after `git fetch origin <headRefName>`).
@@ -104,8 +106,8 @@ bash <skill-dir>/review-items.sh <owner> <repo> <N>
 
 It returns `botThreads` (unresolved inline threads any bot opened), `botNotes` (top-level bot comments and
 non-approving reviews you haven't marked with 👀), `humanThreads` (URLs), and
-`threadsFetched`/`threadsTotal`. If `threadsFetched < threadsTotal`, say in the
-report that some threads weren't seen.
+`Fetched`/`Total` counts for `threads`, `comments` and `reviews`. When a fetched
+count is below its total, say in the report that some weren't seen.
 
 For each bot thread:
 

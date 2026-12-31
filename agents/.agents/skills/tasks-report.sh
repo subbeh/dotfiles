@@ -2,8 +2,8 @@
 # Usage: tasks-report.sh <ref> <state> "<one line>"
 # Writes a worker's report note on an orchestrated task, then pings the task's
 # owner for the states that ping. Prints one line. Exit 0: noted, and pinged
-# when the state pings. 1: the note failed, no ping. 2: bad usage, unknown state
-# or task not orchestrated; nothing written. 3: noted, but the ping wasn't
+# when the state pings. 1: reading the task or writing the note failed, no ping.
+# 2: bad usage, unknown state or task not orchestrated; nothing written. 3: noted, but the ping wasn't
 # delivered.
 set -euo pipefail
 
@@ -24,7 +24,7 @@ esac
 
 if ! owner=$(av context "$ref" --json --full | jq -r "$tasks_jq"'owner | values | "\(.name) in \(.group)"'); then
   echo "tasks-report: cannot read $ref" >&2
-  exit 2
+  exit 1
 fi
 if [[ -z $owner ]]; then
   echo "tasks-report: $ref has no Orchestrated by note, so there is no owner to report to" >&2

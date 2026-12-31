@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Sourced by tasks-report.sh, tasks-board.sh and github-items.sh: the aven
-# workspace and the owner lookup.
+# Sourced by tasks-report.sh, tasks-board.sh, tasks-sessions.sh and
+# github-items.sh: the aven workspace and the owner lookup.
 
 # aven + Jira repos keep their tasks in the work workspace (see trackers-jira.md).
 ws=
