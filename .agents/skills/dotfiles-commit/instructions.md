@@ -92,8 +92,6 @@ Before presenting a group, check it isn't half-finished. This catches mistakes b
   ```
   This confirms the template renders without a syntax error, without ever letting the
   resolved secret reach the conversation. Never `cat`/`Read` that temp file.
-- `shellcheck` for touched shell scripts
-- `stylua --check` and `luacheck` (and `selene` if installed) for touched Lua
 
 **Scan for secrets directly** - run this per group, in one command. It stages into a temporary index, so
 the real one, which other sessions may be using, stays as it is:

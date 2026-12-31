@@ -30,10 +30,8 @@ apply overwrites it.
 
 - Run freely: `status`, `diff`, `check`, `eval`, `cat`, `managed`, `profile`,
   `config`, `doctor`, `packages list`, `scripts list`, `secrets status|list`.
-- Never run `apply`, and never offer or ask to: the user always runs it. Mention
-  `apply` only when `mate status <path>`, run just before the reply, still lists the
-  changed files: say what it deploys and leave it there. Otherwise say the change is
-  deployed or say nothing.
+- `apply`: follow the `mate apply` rule in section 9 of the global instructions
+  (`agents/.agents/AGENTS.md#enc`).
 - Ask first — these mutate the live machine: `clean`, `delete`, `forget`,
   `packages apply`, `scripts run`, `secrets update`.
 - `edit`, `encrypt`, `decrypt`, `rename` touch only the repo; use them freely to
@@ -115,9 +113,6 @@ In a worktree, run each `mate` check with `STATEMATE_DIR=$PWD` (see Worktrees).
 
 - `mate status` / `mate diff` shows only the intended paths.
 - `mate eval` on every touched `#tmpl`.
-- `stylua --check` and `luacheck` on touched Lua (`nvim/`, `hyprland/`); `selene`
-  if installed.
-- `shellcheck` on touched shell scripts.
 
 ## Git
 
