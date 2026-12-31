@@ -29,8 +29,10 @@ Done when you hold this round's board and leftovers.
 
 Landing and waiting workers are the user's to track. In every reply, show them
 as table rows only: never recap them in prose, list them as action items, tell
-the user to attach, or end on a question about them. When your review of a
-landing worker's diff finds something, send it to the worker with
+the user to attach, or end on a question about them. A `landing` report that
+gives a rating has had its review (**Review before landing** in
+`../orchestration.md`), so leave that diff to the user. When your review of any
+other landing worker's diff finds something, send it to the worker with
 `agent-manager send <id> "<points>"` (a review note, not a go-ahead) and
 mention it in that row's last-report cell.
 
