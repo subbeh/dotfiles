@@ -1,0 +1,14 @@
+#!/bin/sh
+# usage: tmux-fingers-keep-table <pane_id> [tmux-fingers start options]
+# tmux-fingers restores the attached client's key table, which drops a popup session's own.
+pane=$1
+shift
+table=$(tmux show-options -qv -t "$pane" key-table)
+"$(tmux show-options -gqv @fingers-cli)" start "$@" "$pane"
+status=$?
+if [ -n "$table" ]; then
+  tmux set-option -t "$pane" key-table "$table"
+else
+  tmux set-option -u -t "$pane" key-table
+fi
+exit "$status"
