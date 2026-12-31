@@ -1,4 +1,5 @@
 globals = { "hl" }
+max_line_length = false
 ignore = {
   "111",
   "113",

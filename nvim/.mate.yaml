@@ -1,11 +1,10 @@
 ---
 ignore:
   - .stylua.toml
-  - selene.toml
+  - .luacheckrc
 
 packages:
   - neovim
   - luacheck
-  - selene
   - stylua
   - tree-sitter-cli
