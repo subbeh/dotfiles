@@ -209,61 +209,61 @@ check_port_availability() {
         # Check local port
         if command -v lsof &>/dev/null; then
             if lsof -Pi :"$PORT" -sTCP:LISTEN -t &>/dev/null; then
-                log_warn "Port $PORT is in use locally, will attempt to kill existing process"
+                log_warn "Port $PORT is in use locally, will stop it if it is iperf3"
             fi
         elif command -v ss &>/dev/null; then
-            if ss -ltn "sport = :$PORT" | grep -q ":$PORT"; then
-                log_warn "Port $PORT is in use locally, will attempt to kill existing process"
+            if [[ -n $(ss -ltnH "sport = :$PORT") ]]; then
+                log_warn "Port $PORT is in use locally, will stop it if it is iperf3"
             fi
         fi
     else
-        # Check remote port - just warn, we'll kill it anyway
+        # Check remote port - just warn, kill_existing_server deals with it
         # shellcheck disable=SC2029
         if ssh "$target_host" "command -v lsof &>/dev/null && lsof -Pi :$PORT -sTCP:LISTEN -t &>/dev/null"; then
-            log_warn "Port $PORT is in use on $target_host, will attempt to kill existing process"
+            log_warn "Port $PORT is in use on $target_host, will stop it if it is iperf3"
         fi
     fi
 }
 
+# Kills iperf3 servers on $PORT; fails when something else still listens there
 kill_existing_server() {
     local target_host="$1"
+    # shellcheck disable=SC2016
+    local script='
+        port=$1
+        if command -v lsof >/dev/null 2>&1; then
+            pids=$(lsof -nP -t -a -c iperf3 -iTCP:"$port" -sTCP:LISTEN 2>/dev/null)
+            [ -z "$pids" ] || { kill -9 $pids 2>/dev/null; sleep 1; }
+        elif pkill -9 -f "^[^ ]*iperf3 .*-p $port( |\$)" 2>/dev/null; then
+            sleep 1
+        fi
+        if command -v ss >/dev/null 2>&1; then
+            [ -z "$(ss -ltnH "sport = :$port")" ]
+        elif command -v lsof >/dev/null 2>&1; then
+            ! lsof -nP -t -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1
+        fi
+    '
     log_debug "Killing existing iperf3 processes on port $PORT at $target_host..."
 
     if [[ "$target_host" == "localhost" || "$target_host" == "127.0.0.1" ]]; then
-        # Kill local processes
-        if command -v lsof &>/dev/null; then
-            local pids
-            pids=$(lsof -ti :"$PORT" 2>/dev/null || true)
-            if [[ -n "$pids" ]]; then
-                log_debug "Killing local PIDs: $pids"
-                # shellcheck disable=SC2086
-                kill -9 $pids 2>/dev/null || true
-            fi
-        fi
+        sh -s "$PORT" <<<"$script"
     else
-        # Kill remote processes
         # shellcheck disable=SC2029
-        ssh "$target_host" "
-            if command -v lsof &>/dev/null; then
-                pids=\$(lsof -ti :$PORT 2>/dev/null || true)
-                if [[ -n \"\$pids\" ]]; then
-                    kill -9 \$pids 2>/dev/null || true
-                fi
-            elif command -v ss &>/dev/null; then
-                # Fallback: find and kill iperf3 processes
-                pkill -9 -f 'iperf3.*-p $PORT' 2>/dev/null || true
-            fi
-        " 2>/dev/null || true
+        ssh "$target_host" "sh -s $PORT" <<<"$script" 2>/dev/null
     fi
+}
 
-    sleep 1  # Give processes time to die
+free_port() {
+    kill_existing_server "$1" && return
+    log_error "Port $PORT on $1 is in use by something this can't stop (not iperf3, or another user's)"
+    exit 1
 }
 
 start_remote_server() {
     log_debug "Starting iperf3 server on remote host: $REMOTE_HOST:$PORT"
 
     # Kill any existing server on this port
-    kill_existing_server "$REMOTE_HOST"
+    free_port "$REMOTE_HOST"
 
     # Build server command with full path
     local server_cmd="$REMOTE_IPERF3_PATH -s -p $PORT -1"
@@ -290,7 +290,7 @@ start_local_server() {
     log_debug "Starting iperf3 server locally on port $PORT"
 
     # Kill any existing server on this port
-    kill_existing_server "localhost"
+    free_port "localhost"
 
     # Start server with -1 flag (exit after one test)
     local server_cmd="iperf3 -s -p $PORT -1"
@@ -407,17 +407,7 @@ cleanup_and_exit() {
     # Kill remote server
     if [[ -n "$REMOTE_HOST" && $LOCAL_SERVER -eq 0 ]]; then
         log_debug "Killing remote server on $REMOTE_HOST:$PORT"
-        # shellcheck disable=SC2029
-        ssh "$REMOTE_HOST" "
-            if command -v lsof &>/dev/null; then
-                pids=\$(lsof -ti :$PORT 2>/dev/null || true)
-                if [[ -n \"\$pids\" ]]; then
-                    kill -9 \$pids 2>/dev/null || true
-                fi
-            else
-                pkill -9 -f 'iperf3.*-p $PORT' 2>/dev/null || true
-            fi
-        " 2>/dev/null || true
+        kill_existing_server "$REMOTE_HOST" || true
     fi
 
     # Kill SSH process if running
@@ -546,7 +536,7 @@ main() {
     # Manual cleanup before trap
     if [[ $LOCAL_SERVER -eq 0 ]]; then
         log_debug "Killing remote server"
-        kill_existing_server "$REMOTE_HOST"
+        kill_existing_server "$REMOTE_HOST" || true
     fi
 
     log_success "Test complete"
