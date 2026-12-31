@@ -16,7 +16,8 @@ is_enabled() {
   local ip_addrs=""
   local country=""
   local country_iso=""
-  local extra_info=""
+  local ssid=""
+  local signal=""
 
   case "$1" in
   "eth")
@@ -35,12 +36,8 @@ is_enabled() {
           select(.ifname | startswith("wl")) | 
           select(.operstate == "UP") | 
           .addr_info[] | select(.family == "inet" and .scope == "global").local')
-      local ssid
-      local signal
-      ssid=$(nmcli -t -f active,ssid dev wifi list --rescan no | awk -F: '/^yes:/ {print $2}')
+      ssid=$(nmcli -t -e no -f active,ssid dev wifi list --rescan no | sed -n 's/^yes://p')
       signal=$(nmcli -f IN-USE,SIGNAL dev wifi list --rescan no | awk '/^\*/ {print $2}')
-      [[ -n "$ssid" ]] && extra_info+="ssid=$ssid\n"
-      [[ -n "$signal" ]] && extra_info+="signal=$signal"
     fi
     ;;
   "tailscale")
@@ -75,11 +72,12 @@ is_enabled() {
 
   # Cache the results
   {
-    echo "status=$status"
-    [[ -n "$ip_addrs" ]] && echo -e ip_addrs="$ip_addrs"
-    [[ -n "$country" ]] && echo -e country="\"$country\""
-    [[ -n "$country_iso" ]] && echo -e country_iso="$country_iso"
-    [[ -n "$extra_info" ]] && echo -e "$extra_info"
+    printf 'status=%s\n' "$status"
+    [[ -n "$ip_addrs" ]] && awk '{print "ip_addrs=" $0}' <<<"$ip_addrs"
+    [[ -n "$country" ]] && printf 'country=%s\n' "$country"
+    [[ -n "$country_iso" ]] && printf 'country_iso=%s\n' "$country_iso"
+    [[ -n "$ssid" ]] && printf 'ssid=%s\n' "$ssid"
+    [[ -n "$signal" ]] && printf 'signal=%s\n' "$signal"
   } >"$CACHE_DIR/$1"
 
   $status
@@ -124,12 +122,12 @@ for service in eth wifi tailscale vpn inet dns; do
     if [[ "$service" == "eth" || "$service" == "wifi" || "$service" == "tailscale" ]]; then
       # Read IP from cache
       if [[ -f "$CACHE_DIR/$service" ]]; then
-        ip_addr=$(grep "ip_addrs=" "$CACHE_DIR/$service" | cut -d= -f2 | head -n1)
+        ip_addr=$(grep "^ip_addrs=" "$CACHE_DIR/$service" | cut -d= -f2 | head -n1)
         if [[ -n "$ip_addr" ]]; then
           output+="<span color='$COLOR_FG'>${ip_addr}</span> "
         fi
         if [[ "$service" == "wifi" ]]; then
-          ssid=$(grep "ssid=" "$CACHE_DIR/$service" | cut -d= -f2-)
+          ssid=$(grep "^ssid=" "$CACHE_DIR/$service" | cut -d= -f2-)
           ((${#ssid} > 16)) && ssid="${ssid:0:15}…"
           [[ -n "$ssid" ]] && output+="<span color='$COLOR_SSID'>[$(escape "$ssid")]</span> "
         fi
@@ -153,12 +151,12 @@ for service in eth wifi tailscale vpn inet dns; do
 
     # Add detailed info to tooltip
     if [[ -f "$CACHE_DIR/$service" ]]; then
-      ip_addrs=$(grep "ip_addrs=" "$CACHE_DIR/$service" | cut -d= -f2)
+      ip_addrs=$(grep "^ip_addrs=" "$CACHE_DIR/$service" | cut -d= -f2 | head -n1)
       [[ -n "$ip_addrs" ]] && tooltip+="  IP: $ip_addrs\n"
 
       if [[ "$service" == "wifi" ]]; then
-        ssid=$(grep "ssid=" "$CACHE_DIR/$service" | cut -d= -f2)
-        signal=$(grep "signal=" "$CACHE_DIR/$service" | cut -d= -f2)
+        ssid=$(grep "^ssid=" "$CACHE_DIR/$service" | cut -d= -f2-)
+        signal=$(grep "^signal=" "$CACHE_DIR/$service" | cut -d= -f2)
         [[ -n "$ssid" ]] && tooltip+="  SSID: $(escape "$ssid")\n"
         [[ -n "$signal" ]] && tooltip+="  Signal: $signal%\n"
       fi

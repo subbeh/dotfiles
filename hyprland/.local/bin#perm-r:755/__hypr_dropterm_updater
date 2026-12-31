@@ -28,9 +28,9 @@ if [[ $1 == after ]]; then
   exit 0
 fi
 
-# open dropterm
-hyprctl eval 'hl.dispatch(Dropterm())'
-while ! tmux list-sessions -F \#S | grep -q dropterm; do sleep 0; done
+# open dropterm; Dropterm() toggles, so leave one that is already shown
+shown || dispatch 'Dropterm()'
+while ! tmux list-sessions -F \#S | grep -q dropterm; do sleep 0.1; done
 tmux set-option -t dropterm monitor-activity off
 
 # create window; the trailing colon targets the session, since bare "dropterm" matches window dropterm:1

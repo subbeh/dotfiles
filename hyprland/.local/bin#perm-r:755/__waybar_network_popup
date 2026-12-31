@@ -3,16 +3,18 @@ set -euo pipefail
 
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-network"
 
+# Function to print a service's cached value; never source the file, it holds text from the network
+cached() {
+  grep "^$2=" "$CACHE_DIR/$1" 2>/dev/null | cut -d= -f2- || true
+}
+
 # Function to read cached status
 get_cached_status() {
-  local service=$1
-  local cache_file="$CACHE_DIR/$service"
-
-  if [[ -f "$cache_file" ]]; then
-    source "$cache_file"
-  else
-    status=false
-  fi
+  status=$(cached "$1" status)
+  ip_addrs=$(cached "$1" ip_addrs)
+  country=$(cached "$1" country)
+  ssid=$(cached "$1" ssid)
+  signal=$(cached "$1" signal)
 }
 
 # Function to get ethernet status
@@ -162,12 +164,9 @@ if [[ -n "$selected" ]]; then
   elif [[ "$selected" =~ -\ Server:\ *(.*) ]]; then
     cc="${BASH_REMATCH[1]}"
     notify-send "VPN" "Connecting to $cc server..."
-    if [[ "$cc" == "Fastest" ]]; then
-      protonvpn connect --fastest
-    else
-      protonvpn connect --country "$cc"
-    fi
-    if [[ "$?" -eq 0 ]]; then
+    target=(--country "$cc")
+    [[ "$cc" == "Fastest" ]] && target=(--fastest)
+    if protonvpn connect "${target[@]}"; then
       notify-send "VPN" "Connected"
     else
       notify-send "VPN" "Error connecting"

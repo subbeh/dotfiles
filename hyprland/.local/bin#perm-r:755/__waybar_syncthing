@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Check if syncthing is running (parent process only)
-SYSTEMD_USER_PID=$(pgrep -x systemd --uid "$USER" | head -n1)
-SYNCTHING_PID=$(pgrep -x syncthing -P "$SYSTEMD_USER_PID")
+SYSTEMD_USER_PID=$(pgrep -x systemd --uid "$USER" | head -n1) || true
+SYNCTHING_PID=$(pgrep -x syncthing -P "$SYSTEMD_USER_PID") || true
 if [[ -z "$SYNCTHING_PID" ]]; then
   echo '{"text": "󰌷", "class": "offline", "tooltip": "Syncthing is not running"}'
   exit 0
@@ -65,15 +65,15 @@ get_sync_status() {
     fi
   fi
 
-  echo "$is_syncing"
-  echo -e "$sync_status"
+  # One line for `read`; the literal \n in the status is what the JSON tooltip needs
+  printf '%s %s\n' "$is_syncing" "$sync_status"
 }
 
 # Get Syncthing status
 get_status() {
   # Test API availability first, ignore SSL verification
   if ! curl -sk --connect-timeout 2 "$STATUS_ENDPOINT" >/dev/null; then
-    echo '{"text": "", "class": "starting", "tooltip": "Syncthing API not ready (PID: $SYNCTHING_PID)"}'
+    echo "{\"text\": \"\", \"class\": \"starting\", \"tooltip\": \"Syncthing API not ready (PID: $SYNCTHING_PID)\"}"
     exit 0
   fi
 
