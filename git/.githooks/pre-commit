@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre-commit hook: refuse agent commits made outside the dotfiles-commit skill, scan staged
-# changes for secrets with gitleaks, and run the skill tests when a skill is staged.
+# changes for secrets with gitleaks, and run the skill and Claude hook tests when one of those is staged.
 
 set -euo pipefail
 
@@ -33,19 +33,20 @@ if ! git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner 
   esac
 fi
 
-if ! git diff --cached --quiet -- agents/.agents/skills; then
+tested=(agents/.agents/skills agents/.claude.shared/hooks)
+if ! git diff --cached --quiet -- "${tested[@]}"; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  # Test what is staged, not the working tree; factory also reads agents/.agents/agents.
-  git ls-files -z -- agents/.agents | git checkout-index -z --stdin --prefix="$tmp/"
+  # Test what is staged, not the working tree.
+  git ls-files -z -- "${tested[@]}" | git checkout-index -z --stdin --prefix="$tmp/"
 
   # git exports GIT_INDEX_FILE and the like to hooks; the tests' scratch repos must not inherit them.
   # shellcheck disable=SC2046 # one variable name per word
   unset $(git rev-parse --local-env-vars)
-  cd "$tmp/agents/.agents/skills"
+  cd "$tmp"
 
   tests=()
-  while IFS= read -r t; do tests+=("$t"); done < <(find . -name '*.test.sh' -o -name 'test_*.py')
+  while IFS= read -r t; do tests+=("$t"); done < <(find "${tested[@]}" -name '*.test.sh' -o -name 'test_*.py')
   pids=()
   for t in "${tests[@]}"; do
     run=bash
@@ -62,7 +63,7 @@ if ! git diff --cached --quiet -- agents/.agents/skills; then
     cat "$tmp/$i.log" >&2
   done
   if ((failed)); then
-    echo "Commit aborted: skill tests failed." >&2
+    echo "Commit aborted: tests failed." >&2
     exit 1
   fi
 fi

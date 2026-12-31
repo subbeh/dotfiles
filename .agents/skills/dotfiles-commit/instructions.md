@@ -111,8 +111,8 @@ Don't use `gitleaks protect --staged`: the `#enc` textconv makes `age` warn on s
 the scan short while it still reports "no leaks" and exits 0.
 `.git/hooks/pre-commit` runs the same scan and blocks a tool-call commit on a finding. Still run
 gitleaks yourself before every commit, so a finding reaches the user before the commit fails.
-The hook also runs the skill tests when `agents/.agents/skills/` is staged: fix a failure, don't
-bypass it. Pass `--no-verify` only after the user picked "False positive, commit anyway" below for
+The hook also runs the tests in `agents/.agents/skills/` and `agents/.claude.shared/hooks/` when
+either is staged: fix a failure, don't bypass it. Pass `--no-verify` only after the user picked "False positive, commit anyway" below for
 that finding. If gitleaks reports a leak, treat it as a hard stop, not a style nit:
 ask before doing anything else, even if the match looks like a
 false positive.
