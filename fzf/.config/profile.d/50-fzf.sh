@@ -1,4 +1,6 @@
 #!/bin/sh
+# fzf parses the quotes inside FZF_DEFAULT_OPTS itself.
+# shellcheck disable=SC2089,SC2090
 
 export FZF_PREVIEW_COMMAND='less {} 2>/dev/null'
 export FZF_DEFAULT_COMMAND="fd --type f || git ls-tree -r --name-only HEAD || rg --files || find ."

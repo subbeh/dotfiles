@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre-commit hook: refuse agent commits made outside the dotfiles-commit skill, scan staged
-# changes for secrets with gitleaks, and run the skill and Claude hook tests when one of those is staged.
+# changes for secrets with gitleaks, lint staged shell and Lua files, and run the skill and Claude hook tests when one of those is staged.
 
 set -euo pipefail
 
@@ -33,10 +33,56 @@ if ! git diff --cached --no-textconv --no-ext-diff | gitleaks stdin --no-banner 
   esac
 fi
 
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# Lint what is staged, not the working tree.
+git checkout-index -a --prefix="$tmp/lint/"
+shell=()
+lua=()
+while IFS= read -r -d '' f; do
+  [[ /$f != */.archive/* && $f != *'#tmpl'* && $f != *'#enc'* && ! -L $tmp/lint/$f ]] || continue
+  name=${f##*/}
+  name=${name%%#*}
+  first=$(head -n1 "$tmp/lint/$f" | LC_ALL=C tr -d '\0')
+  if [[ $name == *.lua ]]; then
+    lua+=("$f")
+  elif [[ $name == *.zsh || $first == '#!'*zsh* ]]; then
+    continue
+  elif [[ $name == *.sh || $name == *.bash || $first =~ ^#!.*[/[:space:]](bash|sh)([[:space:]]|$) ]]; then
+    shell+=("$f")
+  fi
+done < <(git diff --cached --name-only --no-renames --diff-filter=AMT -z)
+
+lint_failed=0
+have() {
+  command -v "$1" >/dev/null && return
+  echo "$1 is not installed, skipping it." >&2
+  return 1
+}
+cd "$tmp/lint"
+if ((${#shell[@]})) && have shellcheck; then
+  shellcheck -x -P SCRIPTDIR -S warning "${shell[@]}" >&2 || lint_failed=1
+fi
+if ((${#lua[@]})); then
+  if have stylua; then
+    stylua --check "${lua[@]}" >&2 || lint_failed=1
+  fi
+  if have luacheck; then
+    # luacheck looks for .luacheckrc from the working directory up, not from the file.
+    for f in "${lua[@]}"; do
+      (cd "$(dirname "$f")" && luacheck "$(basename "$f")") >&2 || lint_failed=1
+    done
+  fi
+fi
+cd "$OLDPWD"
+if ((lint_failed)); then
+  echo "Commit aborted: lint failed." >&2
+  exit 1
+fi
+
 tested=(agents/.agents/skills agents/.claude.shared/hooks)
 if ! git diff --cached --quiet -- "${tested[@]}"; then
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
   # Test what is staged, not the working tree.
   git ls-files -z -- "${tested[@]}" | git checkout-index -z --stdin --prefix="$tmp/"
 

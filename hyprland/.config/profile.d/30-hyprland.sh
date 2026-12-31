@@ -4,7 +4,8 @@
 update_hyprland_signature() {
   newest_socket="$(find "$XDG_RUNTIME_DIR/hypr" -maxdepth 2 -name '.socket.sock' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
   [ -n "$newest_socket" ] || return
-  export HYPRLAND_INSTANCE_SIGNATURE="$(basename "$(dirname "$newest_socket")")"
+  HYPRLAND_INSTANCE_SIGNATURE=$(basename "$(dirname "$newest_socket")")
+  export HYPRLAND_INSTANCE_SIGNATURE
 }
 update_hyprland_signature
 
@@ -19,7 +20,7 @@ hyprdbg() {
 }
 
 reboot() {
-  if [[ -n "$WAYLAND_DISPLAY" ]]; then
+  if [ -n "$WAYLAND_DISPLAY" ]; then
     hyprshutdown -t 'Restarting...' --post-cmd 'reboot'
   else
     command reboot

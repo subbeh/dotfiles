@@ -5,7 +5,8 @@
 set -euo pipefail
 
 echo "Setting environment..."
-source $(find "${0%/*}/../.config/profile.d" -name "*.sh")
+# shellcheck source=../.config/profile.d/50-nvim.sh
+source "${0%/*}/../.config/profile.d/50-nvim.sh"
 
 echo "Installing plugins..."
 nvim --headless -c ':lua vim.pack.update(nil, { force = true })' -c qa

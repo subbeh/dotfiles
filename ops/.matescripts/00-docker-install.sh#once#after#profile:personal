@@ -7,5 +7,5 @@ set -euo pipefail
 [[ -d /run/systemd/system ]] || exit 0
 
 # Group membership is root-equivalent; accepted.
-id -nG "$USER" | grep -qw docker || sudo usermod -aG docker "$USER"
+grep -qw docker <<<"$(id -nG "$USER")" || sudo usermod -aG docker "$USER"
 sudo systemctl enable --now docker.socket
