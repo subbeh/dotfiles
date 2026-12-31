@@ -18,8 +18,10 @@ you don't need:
 - Install prerequisites
 - (Re)install statemate — choose the prebuilt binary (Homebrew on macOS) or
   build from source, selecting a branch when more than one exists
-- Fetch secrets from Bitwarden (prompts to log in when needed)
-- Clone the dotfiles repository — pick a branch and the clone location
+- Fetch secrets from Bitwarden (prompts to log in when needed); a failed fetch
+  leaves existing keys as they were
+- Clone the dotfiles repository — pick a branch and the clone location — and
+  install its git hooks
 - Initialize the configuration (`mate init`)
 - Apply the configuration (`mate apply`)
 

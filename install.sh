@@ -39,17 +39,20 @@ confirm() {
   [[ "$reply" == [Yy]* ]]
 }
 
-# prompt_default PROMPT DEFAULT -> echoes chosen value (default pre-filled and editable)
+# prompt_default PROMPT DEFAULT -> echoes chosen value (empty input takes the default)
 prompt_default() {
   local prompt="$1" default="$2" reply
-  read -r -e -i "$default" -p "$prompt " reply </dev/tty || reply="$default"
+  read -r -e -p "$prompt [$default] " reply </dev/tty || reply="$default"
   echo "${reply:-$default}"
 }
 
 # choose_branch REPO_URL -> echoes chosen branch; prompts only if >1 branch exists
 choose_branch() {
-  local repo="$1" branches choice i
-  mapfile -t branches < <(git ls-remote --heads "$repo" 2>/dev/null | sed 's|.*refs/heads/||')
+  local repo="$1" branches=() branch choice i
+  # macOS ships bash 3.2, which has no mapfile
+  while IFS= read -r branch; do
+    branches+=("$branch")
+  done < <(git ls-remote --heads "$repo" 2>/dev/null | sed 's|.*refs/heads/||')
   if ((${#branches[@]} <= 1)); then
     printf '%s\n' "${branches[0]:-main}"
     return
@@ -168,6 +171,21 @@ bw_ensure_session() {
   export BW_SESSION
 }
 
+# fetch_secret DEST ITEM JQ_FILTER -> replaces DEST only when the fetch returned a value
+fetch_secret() {
+  local dest="$1" item="$2" filter="$3" tmp
+  mkdir -p "$(dirname "$dest")"
+  tmp="$(mktemp "$dest.XXXXXX")"
+  if bw get item "$item" | jq -er "$filter" >"$tmp" && [[ -s "$tmp" ]]; then
+    chmod 600 "$tmp"
+    mv "$tmp" "$dest"
+  else
+    rm -f "$tmp"
+    echo "Fetching $item from Bitwarden failed; $dest is unchanged" >&2
+    return 1
+  fi
+}
+
 # --- prerequisites ---
 prereqs_installed && prereq_default=N || prereq_default=Y
 if confirm "Install prerequisites?" "$prereq_default"; then
@@ -196,14 +214,10 @@ if confirm "Fetch secrets from Bitwarden?" "$secrets_default"; then
   bw sync
 
   echo "==> Fetching age key from Bitwarden..."
-  mkdir -p "$AGE_KEY_DIR"
-  bw get item statemate.dev | jq -r '.fields[] | select(.name=="age-key").value' >"$AGE_KEY_DIR/key.txt"
-  chmod 600 "$AGE_KEY_DIR/key.txt"
+  fetch_secret "$AGE_KEY_DIR/key.txt" statemate.dev '.fields[] | select(.name=="age-key").value'
 
   echo "==> Fetching GitHub SSH key from Bitwarden..."
-  mkdir -p "$(dirname "$SSH_KEY")"
-  bw get item github-ssh-key | jq -r '.sshKey.privateKey' >"$SSH_KEY"
-  chmod 600 "$SSH_KEY"
+  fetch_secret "$SSH_KEY" github-ssh-key '.sshKey.privateKey'
   export GIT_SSH_COMMAND="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 fi
 
@@ -223,6 +237,9 @@ if confirm "Clone the dotfiles repository?" "$clone_default"; then
     mkdir -p "$(dirname "$SOURCE_DIR")"
     git clone --branch "$DOTFILES_BRANCH" "$REPO_SSH" "$SOURCE_DIR"
   fi
+
+  echo "==> Installing git hooks..."
+  (cd "$SOURCE_DIR" && ./git/.githooks/install.sh)
 fi
 
 # --- init ---
