@@ -50,5 +50,7 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 
 require("mason-nvim-lint").setup({
-  ignore_install = { "systemd-analyze", "zsh" },
+  ensure_installed = { "ansible-lint" },
+  -- luacheck is a system package; "ansible_lint" is not a mason name, so looking it up logs an error.
+  ignore_install = { "ansible_lint", "luacheck", "systemd-analyze", "zsh" },
 })
