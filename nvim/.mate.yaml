@@ -2,6 +2,7 @@
 ignore:
   - .stylua.toml
   - .luacheckrc
+  - check-start.sh
 
 packages:
   - neovim

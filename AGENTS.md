@@ -113,6 +113,7 @@ In a worktree, run each `mate` check with `STATEMATE_DIR=$PWD` (see Worktrees).
 
 - `mate status` / `mate diff` shows only the intended paths.
 - `mate eval` on every touched `#tmpl`.
+- After a change in `nvim/`: `bash nvim/check-start.sh` (Linux) passes.
 
 ## Git
 
