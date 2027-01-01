@@ -94,6 +94,8 @@ The skill will:
 type(scope): subject
 
 Optional body with bullet points explaining WHY
+
+[Task trailer: see "Task trailer" in instructions.md]
 ```
 
 **Types**: feat, fix, docs, style, refactor, perf, test, build, ci, chore, pkg\

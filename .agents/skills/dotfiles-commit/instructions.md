@@ -177,6 +177,8 @@ Suggested commit:
 <type>(<scope>): <subject>
 
 [optional body explaining WHY]
+
+[Task trailer, see Commit Message Guidelines]
 ```
 
 **Then use AskUserQuestion** to prompt for action:
@@ -213,6 +215,8 @@ Free text in the dialog is the **Chat** action below.
    type(scope): subject
    
    [optional body]
+
+   [Task trailer, see Commit Message Guidelines]
    ```
 4. Commit by path, so files another session has staged stay out:
    `DOTFILES_COMMIT_SKILL=1 git commit -m "$(cat <<'EOF' ... EOF)" -- <files>`. When one file's changes are
@@ -320,6 +324,22 @@ chore(nvim): sync plugin lock file
 
 pkg(git): add gitleaks for secret scanning
 ```
+
+### Task trailer
+
+A commit made from a task's agent-manager session ends with the trailer `Task: <ref>`, for example
+`Task: DOT-WDGZ`. This is a deliberate exception for this repo to the rule in the aven primer and
+`trackers.md` that keeps refs out of commits, so a task's commits can be found in the log. The repo is
+public: only the ref goes in, never the task's title or text.
+
+The session name starts with the ref. Print it once, before Phase 3:
+
+```bash
+name=$(agent-manager sessions --json | jq -r '.[] | select(.self) | .name')
+[[ $name =~ ^([a-z][a-z0-9]*-[a-z0-9]{4})(-|$) ]] && aven show "${BASH_REMATCH[1]}" --json | jq -r --arg r "${BASH_REMATCH[1]}" 'select(.status == "active" and (.ref | ascii_downcase) == $r) | "Task: \(.ref)"'
+```
+
+No output (no agent-manager, no ref in the name, or no such active task): no trailer.
 
 ## Splitting Rules (from AGENTS.md)
 
