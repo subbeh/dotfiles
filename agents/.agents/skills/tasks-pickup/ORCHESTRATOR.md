@@ -138,9 +138,13 @@ When the user asks to monitor their PRs, run
 per change; its docstring lists them. Act on those lines, then start it again,
 until the user says to stop.
 
-- New feedback, failed CI or a merge conflict: read it, then send the PR's
-  worker the points with `agent-manager send`, as a review note, not a go-ahead.
-- `MERGED`: ping the worker to report `done`, then **Close a task**.
+- New feedback, failed CI or a merge conflict: report it. The PR's running
+  worker already gets it as a `[pr-nudge]` message from `am-pr-nudge`, so
+  send it nothing. Only in the devbox container, where that doesn't run, read it
+  and send the worker the points with `agent-manager send`, as a review note, not
+  a go-ahead.
+- `MERGED`: the worker is nudged too and reports `done` (in the devbox, ping it
+  to), then **Close a task**.
 - `GREEN`, `BEHIND` and `APPROVED`: report them; the user decides.
 
 ### Close a task

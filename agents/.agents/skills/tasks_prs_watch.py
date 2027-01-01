@@ -35,7 +35,7 @@ BAD = {"FAILURE", "ERROR", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 NOISE = ("audit-codequality: side-effects", "Claude Code is working", "### Reviewing PR #", "Quality Gate passed")
 # shortcut: only the newest 30 comments and reviews, 50 threads and 100 checks count, page them if a PR outgrows that
 QUERY = """query($q: String!) { viewer { login } search(type: ISSUE, first: 50, query: $q) { nodes { ... on PullRequest {
-number isDraft mergeable mergeStateStatus reviewDecision headRefOid
+number createdAt isDraft mergeable mergeStateStatus reviewDecision headRefOid
 comments(last: 30) { nodes { author { login } updatedAt url body } }
 reviews(last: 30) { nodes { author { login } state submittedAt url } }
 reviewThreads(last: 50) { nodes { isResolved comments(last: 10) { nodes { author { login } updatedAt url path } } } }
@@ -56,7 +56,7 @@ def who(node):
 
 
 def feedback(pr, me):
-    """Yield (key, line) for each comment, review and open thread comment."""
+    """Yield (key, line, time) for each comment, review and open thread comment."""
     for c in pr["comments"]["nodes"]:
         body = c["body"]
         # Nighthawk posts its review as the user, so that one still counts.
@@ -65,14 +65,16 @@ def feedback(pr, me):
         rating = re.search(r"Rating:\s*(\d/5)", body)
         # Bots edit a comment in place: a review counts again on a new rating, any other comment on new text.
         text = rating[1] if rating else hashlib.sha256(body.encode()).hexdigest()[:12]
-        yield f"{c['url']} {text}", f"COMMENT by {who(c)}{f' rating={rating[1]}' if rating else ''} {c['url']}"
+        line = f"COMMENT by {who(c)}{f' rating={rating[1]}' if rating else ''} {c['url']}"
+        yield f"{c['url']} {text}", line, c["updatedAt"]
     for r in pr["reviews"]["nodes"]:
         if who(r) != me and r["submittedAt"]:
-            yield f"{r['url']} {r['state']}", f"REVIEW {r['state']} by {who(r)} {r['url']}"
+            yield f"{r['url']} {r['state']}", f"REVIEW {r['state']} by {who(r)} {r['url']}", r["submittedAt"]
     for t in pr["reviewThreads"]["nodes"]:
         for c in [] if t["isResolved"] else t["comments"]["nodes"]:
             if who(c) != me:
-                yield f"{c['url']} {c['updatedAt']}", f"THREAD by {who(c)} on {c['path']} {c['url']}"
+                line = f"THREAD by {who(c)} on {c['path']} {c['url']}"
+                yield f"{c['url']} {c['updatedAt']}", line, c["updatedAt"]
 
 
 def conditions(pr):
@@ -92,19 +94,25 @@ def conditions(pr):
         yield f"{pr['reviewDecision']} {at}"
 
 
-def poll(repo, state):
-    """Run one pass. Returns the new state and the lines to print."""
+def fetch(repo):
+    """Return your login and your open PRs in the repo."""
     query = f"q=repo:{repo} is:pr is:open author:@me"
     data = json.loads(gh("api", "graphql", "-f", f"query={QUERY}", "-f", query))["data"]
+    return data["viewer"]["login"], data["search"]["nodes"]
+
+
+def poll(repo, state):
+    """Run one pass. Returns the new state and the lines to print."""
+    me, prs = fetch(repo)
     first = state is None
     state = state or {"open": [], "seen": []}
     seen, out, now = set(state["seen"]), [], set()
-    for pr in data["search"]["nodes"]:
+    for pr in prs:
         n = pr["number"]
         now.add(n)
         if n not in state["open"]:
             out.append(f"#{n} NOW WATCHED")
-        for key, line in feedback(pr, data["viewer"]["login"]):
+        for key, line, _ in feedback(pr, me):
             if key not in seen and not first:
                 out.append(f"#{n} {line}")
             seen.add(key)

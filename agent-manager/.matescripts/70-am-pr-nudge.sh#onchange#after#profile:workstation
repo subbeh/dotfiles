@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# description: Start the PR nudge timer (Linux) or LaunchAgent (macOS)
+# Onchange: self .config/systemd/user/am-pr-nudge.* Library/LaunchAgents/agent-manager.pr-nudge.plist
+
+set -euo pipefail
+
+if [[ $(uname -s) == Darwin ]]; then
+  launchctl bootout "gui/$(id -u)/agent-manager.pr-nudge" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/agent-manager.pr-nudge.plist
+else
+  systemctl --user daemon-reload
+  systemctl --user enable am-pr-nudge.timer
+  systemctl --user restart am-pr-nudge.timer
+fi

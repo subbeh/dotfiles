@@ -1,0 +1,7 @@
+[Unit]
+Description=Tell agent-manager sessions about new activity on their PRs
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/bin
+ExecStart=%h/.local/bin/am-pr-nudge

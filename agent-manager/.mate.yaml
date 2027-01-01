@@ -1,3 +1,6 @@
 ---
 packages:
   - agent-manager: [brew, {aur: agent-manager-bin}]
+
+ignore:
+  - "test_*.py"
