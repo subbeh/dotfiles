@@ -16,12 +16,7 @@ from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-HERE = Path(__file__).resolve().parent
-SKILLS = HERE.parents[2] / "agents/.agents/skills"
-sys.path.insert(0, str(SKILLS))
-from test_tasks_prs_watch import comment, pr
-
-loader = SourceFileLoader("am_pr_nudge", str(HERE / "am-pr-nudge"))
+loader = SourceFileLoader("am_pr_nudge", str(Path(__file__).resolve().parent / "am-pr-nudge"))
 nudge = module_from_spec(spec_from_loader("am_pr_nudge", loader))
 loader.exec_module(nudge)
 
@@ -41,6 +36,25 @@ pr) case $* in
 api) cat "$T/prs.json" ;;
 esac""",
 }
+
+
+def comment(who, body, url):
+    return {"author": {"login": who}, "updatedAt": NEW, "url": url, "body": body}
+
+
+def pr(n, createdAt, **over):
+    checks = {"contexts": {"nodes": over.pop("checks", [])}}
+    return {
+        "number": n,
+        "createdAt": createdAt,
+        "mergeable": "MERGEABLE",
+        "headRefOid": "abcdef0123",
+        "comments": {"nodes": over.pop("comments", [])},
+        "reviews": {"nodes": []},
+        "reviewThreads": {"nodes": over.pop("threads", [])},
+        "commits": {"nodes": [{"commit": {"statusCheckRollup": checks}}]},
+        **over,
+    }
 
 
 class NudgeTest(unittest.TestCase):
@@ -83,8 +97,6 @@ class NudgeTest(unittest.TestCase):
             comments=[*old, comment("ann", "secret", "u2"), comment("me", "mine", "u3")],
             mergeable="CONFLICTING",
             checks=[{"name": "build", "conclusion": "FAILURE"}] * 2,
-            mergeStateStatus="BEHIND",
-            ci="SUCCESS",
         )
         other = pr(2, createdAt=NEW, comments=[comment("ann", "x", "u4")])
         [(session, text)] = self.nudge(now, other)
@@ -92,10 +104,37 @@ class NudgeTest(unittest.TestCase):
         lines = [line for line in text.splitlines() if line.startswith("- ")]
         self.assertEqual(
             lines,
-            ["- o/r#1 COMMENT by ann u2", "- o/r#1 CI FAILED build at abcdef012", "- o/r#1 CONFLICT at abcdef012"],
+            ["- o/r#1 CI FAILED build at abcdef012", "- o/r#1 CONFLICT at abcdef012", "- o/r#1 COMMENT by ann u2"],
         )
         self.assertNotIn("secret", text)
         self.assertEqual((self.nudge(now, other), self.code), ([], 0))
+
+    def test_leaves_out_noise_and_resolved_threads_and_repeats_a_bot_comment_only_on_a_new_rating(self):
+        thread = {"isResolved": False, "comments": {"nodes": [{**comment("ann", "x", "t1"), "path": "a.py"}]}}
+        resolved = {"isResolved": True, "comments": {"nodes": [{**comment("ann", "x", "t2"), "path": "b.py"}]}}
+        comments = [
+            comment("me", "nighthawk-run-detail Rating: 3/5", "u2"),
+            comment("bot", "Quality Gate passed", "u3"),
+            comment("bot", "Rating: 4/5", "u4"),
+        ]
+        now = pr(1, createdAt=NEW, threads=[thread, resolved], comments=comments)
+        [(_, text)] = self.nudge(now)
+        lines = [line.removeprefix("- o/r#1 ") for line in text.splitlines() if line.startswith("- ")]
+        self.assertEqual(
+            lines, ["COMMENT by me rating=3/5 u2", "COMMENT by bot rating=4/5 u4", "THREAD by ann on a.py t1"]
+        )
+        comments[2]["body"] = "Rating: 4/5, footer added"
+        self.assertEqual(self.nudge(now), [])
+        comments[2]["body"] = "Rating: 5/5"
+        [(_, text)] = self.nudge(now)
+        self.assertIn("COMMENT by bot rating=5/5 u4", text)
+
+    def test_cuts_a_long_list_to_what_agent_manager_accepts(self):
+        now = pr(1, createdAt=NEW, comments=[comment("ann", "x", f"u{n}" + "é" * 200) for n in range(30)])
+        [(_, text)] = self.nudge(now)
+        self.assertLess(len(text.encode()), 8000)
+        self.assertRegex(text, r"\n- and \d+ more on the PR\nThis is a review note")
+        self.assertEqual(self.nudge(now), [])
 
     def test_finds_a_session_by_name_and_skips_one_that_is_not_running(self):
         self.sessions(("bb01", "x-#7-fix", True), ("bb02", "x-#8-fix", False))

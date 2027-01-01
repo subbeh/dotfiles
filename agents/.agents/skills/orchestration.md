@@ -110,7 +110,7 @@ A worker pushes per the tracker's **Branch name** in
 [`trackers.md`](trackers.md) and records the PR with its **PR** operation, if it
 has one. Once its PR is open, it reports `review` and goes idle; it never starts
 `/monitor-pr` on its own. It acts again only when pinged (the user asks it to
-monitor the PR or fix something, or reports the merge, or a `[pr-nudge]` or
+check the PR or fix something, or reports the merge, or a `[pr-nudge]` or
 `[tasks-sync]` message arrives). It leaves a draft as a draft.
 
 A message starting with `[pr-nudge]` comes from `am-pr-nudge`, which
