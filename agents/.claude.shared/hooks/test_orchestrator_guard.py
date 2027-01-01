@@ -72,6 +72,11 @@ class OrchestratorGuardTest(unittest.TestCase):
         path.chmod(0o755)
 
     def call(self, session_id, tool, **tool_input):
+        return self.hook(
+            session_id, "PreToolUse", tool_name=tool, tool_input=tool_input
+        )
+
+    def hook(self, session_id, event, **fields):
         env = {
             **os.environ,
             "PATH": f"{self.tmp}/bin:{os.environ['PATH']}",
@@ -84,7 +89,7 @@ class OrchestratorGuardTest(unittest.TestCase):
         env.pop("AGENT_MANAGER_SESSION_ID", None)
         if session_id:
             env["AGENT_MANAGER_SESSION_ID"] = session_id
-        payload = {"tool_name": tool, "tool_input": tool_input, "cwd": str(self.repo)}
+        payload = {"hook_event_name": event, "cwd": str(self.repo), **fields}
         return subprocess.run(
             [sys.executable, HOOK],
             input=json.dumps(payload),
@@ -211,6 +216,19 @@ class OrchestratorGuardTest(unittest.TestCase):
                     self.call(session_id, "Bash", command="git commit -m x")
                 )
 
+    def test_session_start_tells_only_an_orchestrator(self):
+        for session_id in ("orch", "epic"):
+            with self.subTest(session=session_id):
+                result = self.hook(session_id, "SessionStart", source="clear")
+                self.assertPassed(result)
+                self.assertIn("orchestrates this repo", result.stdout)
+                self.assertEqual(result.stdout.count("\n"), 1)
+        for session_id in ("worker", "review", "reviewer", None):
+            with self.subTest(session=session_id):
+                result = self.hook(session_id, "SessionStart", source="clear")
+                self.assertPassed(result)
+                self.assertEqual(result.stdout, "")
+
     def test_a_failing_lookup_lets_the_call_through(self):
         for name, body in {
             "error": "exit 1",
@@ -225,6 +243,8 @@ class OrchestratorGuardTest(unittest.TestCase):
                     ).returncode,
                     0,
                 )
+                start = self.hook("orch", "SessionStart", source="startup")
+                self.assertEqual((start.returncode, start.stdout), (0, ""))
 
 
 if __name__ == "__main__":

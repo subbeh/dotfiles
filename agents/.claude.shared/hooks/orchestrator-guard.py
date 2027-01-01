@@ -1,6 +1,7 @@
 """PreToolUse hook: refuses edits, commits and new worktrees by a /tasks-pickup orchestrator in its own repo.
 
 Exit 2 refuses and shows stderr to Claude. Any failure of the hook itself lets the call through.
+As a SessionStart hook it tells an orchestrator so up front: stdout goes into the session's context.
 """
 
 import argparse
@@ -174,6 +175,13 @@ def main():
     if not session_id:
         return 0
     call = json.load(sys.stdin)
+    if call["hook_event_name"] == "SessionStart":
+        if is_orchestrator(session_id):
+            print(
+                "This session orchestrates this repo's tasks: make every change to the repo through a task "
+                "(aven add, then /tasks-pickup <ref>), never directly."
+            )
+        return 0
     args, cwd = call["tool_input"], call["cwd"]
     if call["tool_name"] == "Bash":
         targets = list(bash_targets(args["command"], cwd))
