@@ -19,12 +19,20 @@ With a ref as the argument, triage that task alone: skip the sync, **Read**
 it, and stop when its status is not `inbox`. `/tasks-pickup` passes one when the
 task it picked is still in the inbox.
 
-Otherwise, where [`/tasks-sync`](../tasks-sync/SKILL.md) has something to sync
-(aven + Jira, or aven with a GitHub repo), ask with `AskUserQuestion` whether
-to run it first; on aven + Jira say its Jira inventory takes a few minutes. On
-yes, run it here and report how many tasks it added. Then run **Inbox**. With
-no tasks, say so and stop. Run **All open** too: those are the tasks and epics
-an inbox task may duplicate or link to.
+Otherwise, decide whether to offer [`/tasks-sync`](../tasks-sync/SKILL.md)
+first:
+
+- **aven + Jira**: ask with `AskUserQuestion` whether to run it, and say its
+  Jira inventory takes a few minutes.
+- **aven with a GitHub repo**: run `bash <skill-dir>/../github-items.sh` from
+  the repo (it only reads). Ask only when a row has `task=-`, `new` above 0 or a
+  `drift`, and say in the question what was found, e.g. "2 issues no task
+  tracks yet". Without such a row, don't ask. When the script fails, say so in
+  one line and don't ask.
+
+On yes, run the sync here and report how many tasks it added. Then run
+**Inbox**. With no tasks, say so and stop. Run **All open** too: those are the
+tasks and epics an inbox task may duplicate or link to.
 
 Done when you hold every inbox ref (or the one ref) and the open-task list.
 
