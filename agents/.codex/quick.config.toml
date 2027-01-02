@@ -1,0 +1,3 @@
+# codex -p quick: small, clear tasks. Codex saves settings changed under -p here: change them from a plain codex.
+model = "gpt-6-luna"
+model_reasoning_effort = "high"

@@ -3,12 +3,27 @@ approval_policy = "on-request"
 approvals_reviewer = "auto_review"
 sandbox_mode = "workspace-write"
 
+review_model = "gpt-6.2-sol"
+
+# default_mode_request_user_input warns at every start; it lets Codex ask structured questions outside plan mode
+suppress_unstable_features_warning = true
+
+# Specs and notes go here, outside the repos
+[sandbox_workspace_write]
+writable_roots = ["/data/workspace/agent_data"]
+
 [tui]
 screen_reader_detection_done = true
 theme = "base16-256"
+recap_2026_seen = true
+vim_mode_default = true
+status_line = ["current-dir", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit", "git-branch", "branch-changes"]
 
 [tui.model_availability_nux]
 "gpt-6.1-sol" = 4
+
+[features]
+default_mode_request_user_input = true
 
 [projects."/data/workspace/dotfiles"]
 trust_level = "trusted"
@@ -19,9 +34,6 @@ trust_level = "trusted"
 [projects."/data/workspace/projects/aven"]
 trust_level = "trusted"
 
-[projects."/tmp/amtail/work"]
-trust_level = "trusted"
-
 [projects."/data/workspace/projects/agent-manager"]
 trust_level = "trusted"
 
@@ -29,8 +41,46 @@ trust_level = "trusted"
 [mcp_servers.crawl4ai]
 command = "crawl4ai-mcp"
 
-[hooks.state]
+[marketplaces.ponytail]
+source_type = "git"
+source = "https://github.com/DietrichGebert/ponytail.git"
 
+[marketplaces.worktrunk]
+source_type = "git"
+source = "https://github.com/max-sixty/worktrunk.git"
+
+[plugins."ponytail@ponytail"]
+enabled = true
+
+[plugins."worktrunk@worktrunk"]
+enabled = true
+
+# The skills that are off in Claude too
+[[skills.config]]
+name = "find-skills"
+enabled = false
+
+[[skills.config]]
+name = "git-guardrails-claude-code"
+enabled = false
+
+[[skills.config]]
+name = "mcp-builder"
+enabled = false
+
+[[skills.config]]
+name = "prototype"
+enabled = false
+
+[[skills.config]]
+name = "tdd"
+enabled = false
+
+[[skills.config]]
+name = "terminal-browser"
+enabled = false
+
+[hooks.state]
 [hooks.state."/<session-flags>/config.toml:session_start:0:0"]
 trusted_hash = "sha256:a3a1dbf9f7cf8534bf269aa64ae6b75a9505cc8bdc7d412310e1d4a98157373e"
 

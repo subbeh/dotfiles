@@ -8,8 +8,11 @@ prefix_rule(pattern=["gh", "pr", "list"])
 prefix_rule(pattern=["gh", "run", ["list", "view"]])
 prefix_rule(pattern=["hyprctl", ["monitors", "workspaces"]])
 
+# The task tools: aven writes its database, agent-manager needs its state and tmux
+prefix_rule(pattern=[["agent-manager", "aven"]])
+
 # Every command in a pipeline needs a match, so allow the usual filters too
-prefix_rule(pattern=[["cat", "echo", "grep", "head", "ls"]])
+prefix_rule(pattern=[["cat", "echo", "grep", "head", "jq", "ls"]])
 
 prefix_rule(pattern=["git", "reset", "--hard"], decision="prompt", justification="Discards uncommitted work")
 prefix_rule(pattern=["git", "clean"], decision="prompt", justification="Deletes untracked files")

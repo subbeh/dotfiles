@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# description: Install missing Codex plugins
+# Onchange: self
+
+set -euo pipefail
+
+command -v codex &>/dev/null || exit 0
+
+# marketplace:repo, each with one plugin of the same name. `codex plugin list` can hang, so look in the cache.
+for entry in ponytail:DietrichGebert/ponytail worktrunk:max-sixty/worktrunk; do
+  name=${entry%%:*}
+  [[ -d "${CODEX_HOME:-$HOME/.codex}/plugins/cache/$name/$name" ]] && continue
+  codex plugin marketplace add "${entry#*:}" </dev/null
+  codex plugin add "$name@$name" </dev/null
+done
