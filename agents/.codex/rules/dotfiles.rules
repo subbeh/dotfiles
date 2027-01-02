@@ -2,7 +2,7 @@
 # "allow" runs a command outside the sandbox without review, so only list what the sandbox blocks.
 
 # Network and D-Bus or Hyprland sockets
-prefix_rule(pattern=[["curl", "dig", "nslookup"]])
+prefix_rule(pattern=[["dig", "nslookup"]])
 prefix_rule(pattern=["gh", "issue", ["list", "view"]])
 prefix_rule(pattern=["gh", "pr", "list"])
 prefix_rule(pattern=["gh", "run", ["list", "view"]])
