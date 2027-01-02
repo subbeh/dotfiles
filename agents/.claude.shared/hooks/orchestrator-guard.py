@@ -1,6 +1,7 @@
 """PreToolUse hook: refuses edits, commits and new worktrees by a /tasks-pickup orchestrator in its own repo.
 
-Exit 2 refuses and shows stderr to Claude. Any failure of the hook itself lets the call through.
+Claude Code and Codex both run it. Exit 2 refuses and shows stderr to the agent.
+Any failure of the hook itself lets the call through.
 As a SessionStart hook it tells an orchestrator so up front: stdout goes into the session's context.
 """
 
@@ -22,6 +23,9 @@ TOKEN = re.compile(
     re.DOTALL,
 )
 PREFIX = re.compile(r"\w+=.*|[{!]|if|then|else|do|while|time", re.DOTALL)
+PATCH_PATH = re.compile(
+    r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$", re.MULTILINE
+)
 GIT_GUARDED = (["am"], ["apply"], ["cherry-pick"], ["commit"], ["merge"], ["revert"])
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--config"}
 MATE_GUARDED = {"add", "decrypt", "delete", "edit", "encrypt", "rekey", "rename"}
@@ -185,11 +189,14 @@ def main():
     args, cwd = call["tool_input"], call["cwd"]
     if call["tool_name"] == "Bash":
         targets = list(bash_targets(args["command"], cwd))
+    elif call["tool_name"] == "apply_patch":  # Codex's file edits
+        targets = [os.path.join(cwd, p) for p in PATCH_PATH.findall(args["command"])]
     else:
         targets = [os.path.join(cwd, args.get("file_path") or args["notebook_path"])]
     if not targets:
         return 0
-    own = repo(os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
+    # Codex sets no CLAUDE_PROJECT_DIR and its payload cwd is the command's, but it runs hooks in the session's directory
+    own = repo(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     if not own or own not in map(repo, targets) or not is_orchestrator(session_id):
         return 0
     print(

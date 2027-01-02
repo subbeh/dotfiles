@@ -76,17 +76,30 @@ class OrchestratorGuardTest(unittest.TestCase):
             session_id, "PreToolUse", tool_name=tool, tool_input=tool_input
         )
 
-    def hook(self, session_id, event, **fields):
+    def codex_call(self, tool, workdir, command):
+        """Codex sets no CLAUDE_PROJECT_DIR, and its payload cwd is the command's, not the session's."""
+        return self.hook(
+            "orch",
+            "PreToolUse",
+            claude=False,
+            cwd=str(workdir),
+            tool_name=tool,
+            tool_input={"command": command},
+        )
+
+    def hook(self, session_id, event, claude=True, **fields):
         env = {
             **os.environ,
             "PATH": f"{self.tmp}/bin:{os.environ['PATH']}",
-            "CLAUDE_PROJECT_DIR": str(self.repo),
             "HOME": str(self.tmp / "home"),
             "XDG_CONFIG_HOME": str(self.tmp / "home/.config"),
             "XDG_STATE_HOME": str(self.tmp / "home/.local/state"),
             "STATEMATE_DIR": str(self.mate_source),
         }
         env.pop("AGENT_MANAGER_SESSION_ID", None)
+        env.pop("CLAUDE_PROJECT_DIR", None)
+        if claude:
+            env["CLAUDE_PROJECT_DIR"] = str(self.repo)
         if session_id:
             env["AGENT_MANAGER_SESSION_ID"] = session_id
         payload = {"hook_event_name": event, "cwd": str(self.repo), **fields}
@@ -94,6 +107,7 @@ class OrchestratorGuardTest(unittest.TestCase):
             [sys.executable, HOOK],
             input=json.dumps(payload),
             env=env,
+            cwd=self.repo,
             capture_output=True,
             text=True,
         )
@@ -127,6 +141,33 @@ class OrchestratorGuardTest(unittest.TestCase):
                             session_id, "Bash", command=f"cd {root} && git commit -m x"
                         )
                     )
+
+    def test_codex_patches_are_refused_by_the_paths_they_change(self):
+        def patch(*lines):
+            return "\n".join(["*** Begin Patch", *lines, "*** End Patch"])
+
+        for command in (
+            patch("*** Update File: zsh/.zshrc", "@@", "-a", "+b"),
+            patch(f"*** Add File: {self.worktree}/new/dir/a.txt", "+a"),
+            patch(f"*** Delete File: {self.other}/a", "*** Delete File: a"),
+            patch(f"*** Update File: {self.other}/a", "*** Move to: a b.txt"),
+        ):
+            with self.subTest(command):
+                self.assertRefused(self.call("orch", "apply_patch", command=command))
+                self.assertPassed(self.call("worker", "apply_patch", command=command))
+        elsewhere = patch(f"*** Add File: {self.other}/a", "+*** Add File: a")
+        self.assertPassed(self.call("orch", "apply_patch", command=elsewhere))
+
+    def test_codex_judges_by_the_session_directory(self):
+        for workdir in (self.other, self.tmp):
+            with self.subTest(workdir.name):
+                commit = f"git -C {self.repo} commit -m x"
+                self.assertRefused(self.codex_call("Bash", workdir, commit))
+        self.assertRefused(self.codex_call("Bash", self.worktree, "git commit -m x"))
+        self.assertPassed(self.codex_call("Bash", self.other, "git commit -m x"))
+        patch = "*** Begin Patch\n*** Add File: a\n+a\n*** End Patch"
+        self.assertPassed(self.codex_call("apply_patch", self.other, patch))
+        self.assertRefused(self.codex_call("apply_patch", self.repo, patch))
 
     def test_guarded_commands(self):
         for command in (
