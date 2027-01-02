@@ -31,10 +31,16 @@ Landing and waiting workers are the user's to track. In every reply, show them
 as table rows only: never recap them in prose, list them as action items, tell
 the user to attach, or end on a question about them. A `landing` report that
 gives a rating has had its review (**Review before landing** in
-`../orchestration.md`), so leave that diff to the user. When your review of any
-other landing worker's diff finds something, send it to the worker with
-`agent-manager send <id> "<points>"` (a review note, not a go-ahead) and
-mention it in that row's last-report cell.
+`../orchestration.md`), so leave that diff to the user.
+
+**Review an unrated landing.** On a `landing` report without a rating, before
+you print its row, and again when a later `landing` report follows a changed
+diff, read the worker's full diff, untracked files included, against the task's
+description and acceptance criteria. For an encrypted file, compare the
+plaintext without printing secrets. The row's last-report cell shows the
+result: "reviewed by orchestrator, nothing found", or the findings in a few
+words. Send findings to the worker with `agent-manager send <id> "<points>"`
+(a review note, not a go-ahead).
 
 Print one table from the board's rows: ref, priority, title, aven status,
 worker session, its model and effort, its state, last report, any `/live/` lease
@@ -72,8 +78,8 @@ alone with `bash <skill-dir>/../tasks-board.sh <ref>`, then compare the ping's
 `<state>: <line>` with the row's `report` (`<state> - <line>`): when they
 differ, the ping is stale, so acknowledge it in one line and stop there. A
 current `landing` or `waiting` ping gets its table row and nothing else, per the
-top of this step. Otherwise run step 5, continue here and recommend that task
-first.
+top of this step; an unrated `landing` one gets its review first. Otherwise
+run step 5, continue here and recommend that task first.
 
 ## 7. Actions
 
