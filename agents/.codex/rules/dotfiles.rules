@@ -2,14 +2,39 @@
 # "allow" runs a command outside the sandbox without review, so only list what the sandbox blocks.
 
 # Network and D-Bus or Hyprland sockets
-prefix_rule(pattern=[["curl", "dig", "nslookup", "systemctl"]])
+prefix_rule(pattern=[["curl", "dig", "nslookup"]])
 prefix_rule(pattern=["gh", "issue", ["list", "view"]])
 prefix_rule(pattern=["gh", "pr", "list"])
 prefix_rule(pattern=["gh", "run", ["list", "view"]])
 prefix_rule(pattern=["hyprctl", ["monitors", "workspaces"]])
+# Read-only: `link` and `start` would run any command outside the sandbox
+prefix_rule(
+    pattern=["systemctl", ["cat", "is-active", "list-timers", "list-units", "show", "status"]],
+    match=["systemctl status sshd"],
+    not_match=["systemctl start x", "systemctl link /tmp/x.service"],
+)
+prefix_rule(
+    pattern=["systemctl", "--user", ["cat", "is-active", "list-timers", "list-units", "show", "status"]],
+    match=["systemctl --user status x"],
+    not_match=["systemctl --user link /tmp/x.service", "systemctl --user start x"],
+)
 
 # The task tools: aven writes its database, agent-manager needs its state and tmux
-prefix_rule(pattern=[["agent-manager", "aven"]])
+prefix_rule(pattern=["aven"])
+# Only what can't start a shell or steer another session: `terminal send` would get around every rule here
+prefix_rule(
+    pattern=[
+        "agent-manager",
+        ["groups", "message-status", "read", "release-files", "rename", "reservations", "reserve", "sessions"],
+    ],
+    match=["agent-manager sessions --json", "agent-manager reserve /live/host/service --ttl 1h"],
+    not_match=[
+        "agent-manager terminal send t1 --command ls",
+        "agent-manager spawn --prompt x",
+        "agent-manager send s1 x",
+        "agent-manager rename-session s1 x",
+    ],
+)
 
 # Every command in a pipeline needs a match, so allow the usual filters too
 prefix_rule(pattern=[["cat", "echo", "grep", "head", "jq", "ls"]])
